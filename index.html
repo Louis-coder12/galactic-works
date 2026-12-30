@@ -346,7 +346,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
     <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="mtitle">
       <div class="mhead"><h2 id="mtitle"></h2><button type="button" class="btn sm" id="mclose">Schließen</button></div>
       <div class="mbody">
-        <section id="p-lager" hidden><div id="list-lager"></div></section>
+        <section id="p-lager" hidden><div id="cargoBox"></div><div id="list-lager"></div></section>
         <section id="p-for" hidden><div id="list-for"></div></section>
         <section id="p-mis" hidden><div id="list-mis"></div></section>
         <section id="p-rez" hidden><div id="list-rez"></div></section>
@@ -436,11 +436,22 @@ const ITEMS={
   steuereinheit:{n:'Steuereinheit',c:'#9cc2ff',v:6000,g:'chip'},
   verbinder:{n:'Schnellverbinder',c:'#f2d94e',v:500,g:'chip'},
   batterie:{n:'Batterie',c:'#7cf0a0',v:600,g:'battery'},
-  solarmodul:{n:'Solarmodul',c:'#3a7bff',v:90}
+  solarmodul:{n:'Solarmodul',c:'#3a7bff',v:90},
+  mondgestein:{n:'Mondgestein',c:'#aeb2bd',v:3,raw:1,g:'ore'},
+  eis:{n:'Mondeis',c:'#bfe6ff',v:3,raw:1,g:'crystal'},
+  helium3:{n:'Helium-3',c:'#ffe28a',v:30,raw:1,g:'barrel'},
+  titan:{n:'Titanerz',c:'#8fb0c8',v:10,raw:1,g:'ore'},
+  seltene:{n:'Seltene Erden',c:'#d68cff',v:14,raw:1,g:'crystal'},
+  titanbarren:{n:'Titanbarren',c:'#9fc2dc',v:40,g:'ingot'},
+  glas:{n:'Glas',c:'#bfe9ff',v:24,g:'plate'},
+  mondbeton:{n:'Mondbeton',c:'#8e939d',v:14},
+  seltenmetall:{n:'Seltenmetall',c:'#d9a0ff',v:50,g:'ingot'},
+  mondtreibstoff:{n:'Mond-Treibstoff',c:'#ffb36b',v:60,g:'barrel'},
+  hightech:{n:'Hightech-Teil',c:'#7cf0e0',v:9000,g:'chip'}
 };
-const MNAME={eisenerz:'Eisenmine',kupfererz:'Kupfermine',kalk:'Steinbruch',kohle:'Kohlezeche',quarz:'Quarzmine',caterium:'Caterium-Mine',schwefel:'Schwefelmine',bauxit:'Bauxitmine',oel:'Ölpumpe',uran:'Uranmine',wasser:'Wasserpumpe'};
+const MNAME={eisenerz:'Eisenmine',kupfererz:'Kupfermine',kalk:'Steinbruch',kohle:'Kohlezeche',quarz:'Quarzmine',caterium:'Caterium-Mine',schwefel:'Schwefelmine',bauxit:'Bauxitmine',oel:'Ölpumpe',uran:'Uranmine',wasser:'Wasserpumpe',mondgestein:'Regolith-Bagger',eis:'Eisbohrer',helium3:'Helium-3-Förderer',titan:'Titanmine',seltene:'Seltenerd-Mine'};
 const MREC={};
-for(const k in ITEMS)if(ITEMS[k].raw)MREC[k]={k:'m',in:{},out:{[k]:1},t:k==='uran'?1.5:.5};
+for(const k in ITEMS)if(ITEMS[k].raw)MREC[k]={k:'m',in:{},out:{[k]:1},t:(k==='uran'||k==='helium3')?1.5:.5};
 const RC=(k,i,o,t,x)=>Object.assign({k,in:i,out:{[k]:o},t},x||{});
 const BD={
   basis:{n:'Basislager',kind:'store',w:3,h:3,gen:10,pw:0,cost:{},col:'#6c7ea6',nobuild:1,d:'Dein Lager und 10 MW Grundstrom.'},
@@ -448,26 +459,26 @@ const BD={
   markt:{n:'Handelsposten',kind:'market',w:2,h:2,pw:1,cost:{m:60},col:'#4fae7f',cat:'abbau',d:'Verkauft alles, was ankommt, gegen Geld.'},
   mine:{n:'Bergwerk',kind:'mine',w:2,h:2,cost:{m:80},col:'#a08c64',cat:'abbau',d:'Muss ganz auf einer Rohstofffläche stehen. Halb im Wasser wird daraus eine Wasserpumpe (Freischaltung Chemie).'},
   schmelze:{n:'Schmelze',kind:'fab',w:2,h:2,pw:4,cost:{m:120},col:'#c0603a',cat:'fab',d:'Schmilzt Erz zu Barren.',
-    rec:[RC('eisen',{eisenerz:1},1,2),RC('kupfer',{kupfererz:1},1,2),RC('cateriumbarren',{caterium:4},1,4)]},
+    rec:[RC('eisen',{eisenerz:1},1,2),RC('kupfer',{kupfererz:1},1,2),RC('cateriumbarren',{caterium:4},1,4),RC('titanbarren',{titan:2},1,3),RC('glas',{mondgestein:3},1,3),RC('seltenmetall',{seltene:3},1,4)]},
   giesserei:{n:'Gießerei',kind:'fab',w:3,h:3,pw:16,cost:{m:450},col:'#e0703a',cat:'fab',req:'giessen',d:'Schmilzt zwei Zutaten zu Legierungen: Stahl und Aluminium.',
     rec:[RC('stahlbarren',{eisenerz:3,kohle:3},3,4),RC('aluminiumbarren',{aluschrott:6,silizium:5},4,4)]},
   konstrukteur:{n:'Konstrukteur',kind:'fab',w:2,h:2,pw:4,cost:{m:150},col:'#e0a458',cat:'fab',req:'konstrukteur',d:'Macht aus einer Zutat ein Bauteil. Wähle das Rezept im Menü.',
     rec:[RC('eisenplatte',{eisen:3},2,3),RC('eisenstab',{eisen:1},1,2),RC('schraube',{eisenstab:1},4,3),RC('draht',{kupfer:1},2,2),RC('kabel',{draht:2},1,2),
       RC('kupferblech',{kupfer:2},1,3),RC('beton',{kalk:3},1,3),RC('quarzkristall',{quarz:5},3,4),RC('silizium',{quarz:3},5,4),RC('schnelldraht',{cateriumbarren:1},5,4),
-      RC('stahltraeger',{stahlbarren:4},1,4),RC('stahlrohr',{stahlbarren:3},2,3),RC('alugehaeuse',{aluminiumbarren:3},2,3)]},
+      RC('stahltraeger',{stahlbarren:4},1,4),RC('stahlrohr',{stahlbarren:3},2,3),RC('alugehaeuse',{aluminiumbarren:3},2,3),RC('mondbeton',{mondgestein:3},1,3)]},
   assembler:{n:'Assemblierer',kind:'fab',w:3,h:3,pw:15,cost:{m:900},col:'#58a6ff',cat:'fab',req:'assembler',d:'Baut aus zwei Zutaten ein Bauteil.',
     rec:[RC('vplatte',{eisenplatte:6,schraube:12},1,6),RC('rotor',{eisenstab:5,schraube:25},1,6),RC('modrahmen',{vplatte:3,eisenstab:12},2,6),
       RC('stator',{stahlrohr:3,draht:8},1,5),RC('motor',{rotor:2,stator:2},1,6),RC('schaltkreis',{kupferblech:2,kunststoff:4},1,6),
       RC('ki',{kupferblech:5,schnelldraht:20},1,6),RC('autokabel',{stator:1,kabel:20},1,6),RC('smartplatte',{vplatte:1,rotor:1},1,10)]},
   raff:{n:'Raffinerie',kind:'fab',w:3,h:3,pw:30,cost:{m:700},col:'#ff8a5c',cat:'fab',req:'chemie',d:'Verarbeitet Öl, Wasser, Bauxit und Schwefel.',
     rec:[RC('kunststoff',{oel:3},2,4),RC('gummi',{oel:3},2,4),RC('treibstoff',{oel:6},4,4),RC('aluminalösung',{bauxit:2,wasser:3},2,4),
-      RC('aluschrott',{aluminalösung:3,kohle:1},2,3),RC('schwefelsaeure',{schwefel:1,wasser:1},1,3)]},
+      RC('aluschrott',{aluminalösung:3,kohle:1},2,3),RC('schwefelsaeure',{schwefel:1,wasser:1},1,3),RC('mondtreibstoff',{eis:4,helium3:1},3,4)]},
   mischer:{n:'Mischer',kind:'fab',w:3,h:3,pw:40,cost:{m:3000},col:'#7cf0a0',cat:'fab',req:'mischen',d:'Mischt drei Zutaten, zum Beispiel Batterien.',
     rec:[RC('batterie',{schwefelsaeure:2,aluminalösung:2,alugehaeuse:1},1,8)]},
   fertiger:{n:'Fertiger',kind:'fab',w:4,h:4,pw:55,cost:{m:4000},col:'#ff6b9a',cat:'fab',req:'fertigung',d:'Die große Fabrik für Computer, Rahmen und Triebwerke. Bis zu 4 Zutaten.',
     rec:[RC('verbinder',{schnelldraht:56,kabel:10,schaltkreis:1},1,8),RC('computer',{schaltkreis:10,kabel:9,kunststoff:18,schraube:52},1,12),
       RC('schwerrahmen',{modrahmen:5,stahlrohr:15,beton:5,schraube:100},1,15),RC('triebwerk',{motor:2,gummi:15,smartplatte:2},1,10),
-      RC('steuereinheit',{autokabel:5,schaltkreis:5,schwerrahmen:1,computer:2},1,20)]},
+      RC('steuereinheit',{autokabel:5,schaltkreis:5,schwerrahmen:1,computer:2},1,20),RC('hightech',{titanbarren:8,glas:10,seltenmetall:6,computer:1},1,14)]},
   solarfab:{n:'Solarfabrik',kind:'fab',w:3,h:3,pw:12,cost:{m:1200},col:'#3a7bff',cat:'fab',req:'solar',d:'Fertigt Solarmodule aus Silizium, Quarzkristall und Kabel.',
     rec:[RC('solarmodul',{silizium:4,quarzkristall:2,kabel:4},1,6)]},
   labor:{n:'Labor',kind:'lab',w:3,h:3,pw:6,cost:{m:200},col:'#a99bff',nolab:1,d:'Verbraucht Kabel und Eisenplatten und liefert Forschung.',
@@ -480,6 +491,8 @@ const BD={
     rec:[{k:'p',in:{oel:1},out:{},t:1.5}]},
   kernkw:{n:'Kernkraftwerk',kind:'plant',w:4,h:4,gen:200,cost:{m:5000,beton:60,stahltraeger:40,schaltkreis:20},col:'#9cff5c',cat:'energie',req:'kern',d:'200 MW. Braucht wenig Uran.',
     rec:[{k:'p',in:{uran:1},out:{},t:10}]},
+  fusionkw:{n:'Fusionskraftwerk',kind:'plant',w:4,h:4,gen:500,cost:{m:20000,titanbarren:80,glas:100,computer:20},col:'#7cf0e0',cat:'energie',req:'fusion',d:'500 MW. Verbrennt Helium-3 vom Mond.',
+    rec:[{k:'p',in:{helium3:1},out:{},t:12}]},
   startplatz:{n:'Startrampe',kind:'pad',w:4,h:4,pw:0,cost:{m:500},col:'#ff8a5c',cat:'logistik',req:'raket',d:'Baustelle in 4 Abschnitten (Material im Lager sammeln und einzahlen). Danach werden hier die Raketen für die Raumstation gebaut und gestartet.'},
   verteiler:{n:'Verteiler',kind:'split',w:1,h:1,pw:0,cost:{m:40},col:'#9fb0d4',cat:'logistik',req:'verteiler',d:'Seiten einstellbar: Eingang, Ausgang oder aus.'},
   tunnel:{n:'Tunnel',kind:'bridge',w:1,h:1,pw:0,cost:{m:80},col:'#9fb0d4',cat:'logistik',req:'bruecken',d:'Ein Band geht unter allem hindurch, auch unter Bergen und Wasser: Eingang hier, Ausgang in gewählter Entfernung.'}
@@ -515,7 +528,11 @@ const TECH=[
   {id:'mischen',n:'Mischtechnik',d:'Schaltet den Mischer frei: Batterien.',c:{computer:8,schaltkreis:40,alugehaeuse:25,stahlrohr:60},req:['fertigung']},
   {id:'bahn',n:'Eisenbahn',d:'Schaltet Schienen, Züge, Lade- und Entladestation und den Sortierer frei.',c:{m:5000,stahltraeger:100,motor:20,schaltkreis:30},req:['masch','baender2']},
   {id:'kern',n:'Kernenergie',d:'Schaltet das Kernkraftwerk frei.',c:{computer:20,schwerrahmen:10,batterie:20,beton:200},req:['mischen']},
-  {id:'raket',n:'Startrampe und Raumfahrt',d:'Erlaubt den Bau der Startrampe und der Raumstation Aurora.',c:{m:20000,computer:30,schwerrahmen:20,batterie:30},req:['fertigung','solar','mischen']}
+  {id:'raket',n:'Startrampe und Raumfahrt',d:'Erlaubt den Bau der Startrampe und der Raumstation Aurora.',c:{m:20000,computer:30,schwerrahmen:20,batterie:30},req:['fertigung','solar','mischen']},
+  {id:'mondbergbau',n:'Mondbergbau',d:'Erlaubt auf dem Mond den Abbau von Titan, Helium-3 und Seltenen Erden.',c:{m:30000,computer:20,schwerrahmen:10,batterie:10},req:['raket']},
+  {id:'frachtraketen',n:'Frachtraketen II',d:'Raketenfracht zwischen Erde und Mond: bis zu 2000 statt 500 Items pro Flug, halbe Flugzeit.',c:{m:15000,schwerrahmen:8,triebwerk:6,treibstoff:200},req:['raket']},
+  {id:'mondfabriken',n:'Mondfabriken',d:'Alle Fabriken auf dem Mond arbeiten 50 % schneller.',c:{computer:25,titanbarren:50,glas:100},req:['mondbergbau']},
+  {id:'fusion',n:'Fusionsenergie',d:'Schaltet das Fusionskraftwerk frei: 500 MW aus Helium-3.',c:{computer:40,titanbarren:100,glas:150,seltenmetall:40},req:['mondfabriken']}
 ];
 const PAD_STAGES=[
   {n:'Fundament',c:{beton:4000,eisenplatte:1000}},
@@ -625,6 +642,62 @@ function mineSpot(tl){
     }
   }
 })();
+/* ---------- Welten: Erde und Mond ---------- */
+let WORLD='erde';
+const WORLD_DATA={erde:{ter:TER.slice(),ht:HT.slice(),deps:DEPS.slice(),zn:ZN.slice()}};
+const MOON_A={mondgestein:5,eis:3,titan:2,helium3:1,seltene:1};
+const MOON_B={mondgestein:6,eis:4,titan:3,helium3:3,seltene:3};
+const MZN=[
+  {id:'A',n:'Mondbasis-Krater',gx:1,gy:1,nodes:MOON_A},
+  {id:'E',n:'Ostkrater',gx:2,gy:1,nodes:MOON_B},
+  {id:'S',n:'Südkrater',gx:1,gy:2,nodes:MOON_B},
+  {id:'SE',n:'Südostkrater',gx:2,gy:2,nodes:MOON_B}
+];
+for(const z of MZN){z.c0=ZMAR+z.gx*ZSZ;z.r0=ZMAR+z.gy*ZSZ}
+function genMoon(){
+  const N=COLS*ROWS,ter=new Uint8Array(N),ht=new Uint8Array(N),deps=[],dof={};
+  const c0=MZN[0].c0,c1=c0+2*ZSZ,r0=c0,r1=c1;
+  for(let r=r0;r<r1;r++)for(let c=c0;c<c1;c++){
+    let h=vnoise(c/52,r/52,21)*.5+vnoise(c/26,r/26,23)*.28+vnoise(c/12,r/12,27)*.15+vnoise(c/6,r/6,29)*.07;
+    const d=Math.hypot(c-(HQ.c+1),r-(HQ.r+1)),f=Math.min(1,Math.max(0,(d-16)/14)),sm=f*f*(3-2*f);
+    h=.5+(h-.5)*.85*sm;
+    const i=ci(r,c);ht[i]=Math.max(0,Math.min(255,Math.round(h*255)));ter[i]=h>.77?2:0;
+  }
+  const rng=mulberry(11),cr=[];
+  for(let a=0;a<600&&cr.length<18;a++){
+    const rad=7+rng()*13,cx=c0+rad+4+rng()*(c1-c0-2*rad-8),cy=r0+rad+4+rng()*(r1-r0-2*rad-8);
+    if(Math.hypot(cx-(HQ.c+1),cy-(HQ.r+1))<rad+26)continue;
+    if(cr.some(k=>Math.hypot(k.cx-cx,k.cy-cy)<k.rad+rad+3))continue;
+    cr.push({cx,cy,rad});
+  }
+  for(const k of cr)for(let r=Math.floor(k.cy-k.rad-2);r<=Math.ceil(k.cy+k.rad+2);r++)for(let c=Math.floor(k.cx-k.rad-2);c<=Math.ceil(k.cx+k.rad+2);c++){
+    if(c<c0||c>=c1||r<r0||r>=r1)continue;
+    const d=Math.hypot(c-k.cx,r-k.cy),i=ci(r,c);
+    if(d<k.rad-1.5)ht[i]=Math.max(30,ht[i]-Math.round(34*(1-d/k.rad)));
+    else if(Math.abs(d-k.rad)<1.6&&vh(c>>1,r>>1,31)>.22){ter[i]=2;ht[i]=215}
+  }
+  const rg=mulberry(5);let id=1;
+  const forced={A:[['mondgestein',HQ.c-6,HQ.r-4],['eis',HQ.c+6,HQ.r+3],['titan',HQ.c+1,HQ.r-7],['mondgestein',HQ.c-5,HQ.r+6]]};
+  for(const z of MZN){
+    const list=[];for(const res in z.nodes)for(let n=0;n<z.nodes[res];n++)list.push(res);
+    const inZone=(c,r,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const cc=c+x,rr=r+y;if(cc<z.c0||cc>=z.c0+ZSZ||rr<z.r0||rr>=z.r0+ZSZ||ter[ci(rr,cc)]!==0)return false}return true};
+    const clear=(c,r,w,h)=>{for(let y=-1;y<=h;y++)for(let x=-1;x<=w;x++){const cc=c+x,rr=r+y;if(cc<0||cc>=COLS||rr<0||rr>=ROWS)continue;if(dof[ci(rr,cc)])return false}return true};
+    const add=(res,c,r,w,h)=>{const dep={id:id++,res,pur:1,z:z.id,cells:[],c,r,w,h};for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=ci(r+y,c+x);dof[i]=dep;dep.cells.push(i)}deps.push(dep)};
+    for(const f of (forced[z.id]||[])){add(f[0],f[1],f[2],2,2);list.splice(list.indexOf(f[0]),1)}
+    for(const res of list){
+      for(let a=0;a<6000;a++){
+        const q=rg();let w=2,h=2;
+        if(q>.96){w=2;h=6}else if(q>.85){w=2;h=4}
+        if(w!==h&&rg()<.5){const t=w;w=h;h=t}
+        const c=z.c0+Math.floor(rg()*(ZSZ-w+1)),r=z.r0+Math.floor(rg()*(ZSZ-h+1));
+        if(!inZone(c,r,w,h)||!clear(c,r,w,h))continue;
+        if(z.id==='A'&&Math.hypot(c+w/2-(HQ.c+1.5),r+h/2-(HQ.r+1.5))<6)continue;
+        add(res,c,r,w,h);break;
+      }
+    }
+  }
+  return{ter,ht,deps,zn:MZN};
+}
 /*DEFS-END*/
 
 /*LOGIC-START*/
@@ -632,16 +705,16 @@ let ALPHA=1,S,BAT={},BID={},INC=0,INC_RP=0,GC={},DT=.25,CLK=0,FT={};const BELT_V
 let NET={edges:[],out:{},inn:{}};
 const has=id=>!!S.tech[id];
 function fresh(){
-  const s={v:14,money:900,rp:0,stock:{},bld:[],belts:{},zones:{A:true},tech:{},station:false,st:null,mn:null,fl:[],lq:[],loc:'erde',speed:1,play:0,saved:Date.now(),nid:1,tick:0,bl:[],rails:{},trains:[],sp:{i:0,dep:{}}};
+  const s={v:14,money:900,rp:0,stock:{},bld:[],belts:{},zones:{A:true},tech:{},station:false,st:null,mn:null,fl:[],lq:[],loc:'erde',speed:1,play:0,saved:Date.now(),nid:1,tick:0,bl:[],rails:{},trains:[],sp:{i:0,dep:{}},wk:'erde',off:null,cf:[]};
   s.bld.push({id:s.nid++,type:'basis',cell:ci(HQ.r,HQ.c),i:{},o:0,run:false,prog:0,why:'',ri:0});return s;
 }
 const lineCap=()=>has('baender3')?12:has('baender2')?8:has('baender1')?4:2;
 const mineMult=()=>(has('bergbau1')?2:1)*(has('bergbau2')?1.5:1);
-const machMult=()=>has('masch')?1.25:1;
+const machMult=()=>(has('masch')?1.25:1)*(WORLD==='mond'&&has('mondfabriken')?1.5:1);
 const solarMW=()=>has('solar2')?15:10;
 const outItem=r=>r&&r.out?Object.keys(r.out)[0]||null:null;
 function recOf(b){if(b.type==='mine')return MREC[b.res];const d=BD[b.type];return d.rec?(d.rec[b.ri||0]||d.rec[0]):null}
-const MPW={uran:4,oel:3,wasser:2,caterium:3,bauxit:3},MCOST={uran:600,oel:200,wasser:300,caterium:250,bauxit:200,schwefel:150,quarz:120};
+const MPW={uran:4,oel:3,wasser:2,caterium:3,bauxit:3,helium3:4,titan:3,seltene:3},MCOST={uran:600,oel:200,wasser:300,caterium:250,bauxit:200,schwefel:150,quarz:120,mondgestein:100,eis:150,titan:250,helium3:600,seltene:350};
 function pwOf(b){if(b.type==='mine')return MPW[b.res]||2;return BD[b.type].pw||0}
 function genOf(b){const d=BD[b.type];return b.type==='solarpark'?solarMW():d.gen||0}
 function spd(b){const d=BD[b.type];if(b.type==='mine')return(b.pur||1)*mineMult();if(d.kind==='plant')return 1;return machMult()}
@@ -664,6 +737,60 @@ function reindex(){
     for(let r=0;r<d.h;r++)for(let c=0;c<d.w;c++)BAT[cellAt(c0+c,r0+r)]=b}
   rebuildNet();
 }
+const WF=['stock','bld','belts','zones','nid','tick','bl','rails','trains','pwr','tq'];
+let CATCH=false;
+function useWorld(k){
+  if(k!=='mond')k='erde';
+  if(!WORLD_DATA[k])WORLD_DATA[k]=genMoon();
+  const w=WORLD_DATA[k];
+  TER.set(w.ter);HT.set(w.ht);
+  DEPS.length=0;for(const d of w.deps)DEPS.push(d);
+  for(const key in DEPOF)delete DEPOF[key];
+  for(const d of DEPS)for(const i of d.cells)DEPOF[i]=d;
+  ZN.length=0;for(const z of w.zn)ZN.push(z);
+  ZGRID.fill(undefined,0,9);for(const z of ZN)ZGRID[z.gy*3+z.gx]=z;
+  WORLD=k;TER0=null;TCAN=null;
+}
+function newMoonStash(){
+  const f=fresh();
+  return{t:Date.now(),stock:{eisenplatte:150,kabel:100,schaltkreis:30,beton:80,stahltraeger:20,solarmodul:8,treibstoff:60,computer:2},bld:f.bld,belts:{},zones:{A:true},nid:f.nid,tick:0,bl:[],rails:{},trains:[],pwr:{s:10,d:0,eff:1},tq:null};
+}
+function stashNow(){
+  const tq={};for(const E of NET.edges)if(E.q&&E.q.length)tq[E.a+'>'+E.b+'>'+E.final]=E.q.map(x=>[x.item,Math.round(x.u*100)/100]);
+  S.tq=tq;const o={t:Date.now()};for(const k of WF)o[k]=S[k];return o;
+}
+/* Wechselt in die andere Welt. Gibt den Zeitpunkt zurück, an dem man sie verlassen hat. */
+function swapWorld(k){
+  if(S.wk===k||!S.off)return 0;
+  const cur=stashNow(),nxt=S.off;
+  for(const f of WF)S[f]=nxt[f]===undefined?null:nxt[f];
+  S.off=cur;S.wk=k;S.pwr=S.pwr||{s:10,d:0,eff:1};
+  useWorld(k);FT={};GC={};reindex();
+  return nxt.t||Date.now();
+}
+const moonReady=()=>!!S.mn&&(S.wk==='mond'||!!S.off);
+function sendCargo(item,n){
+  if(!moonReady())return'Die Mondbasis gibt es noch nicht.';
+  n=Math.floor(n);if(!(n>=1))return'Gib erst eine Menge ein.';
+  const cap=has('frachtraketen')?2000:500;if(n>cap)return'Eine Rakete trägt höchstens '+cap+' Items.';
+  if(!ITEMS[item])return'Wähle ein Item.';
+  const need=Math.ceil(n/50);
+  let fk=S.wk==='mond'&&(S.stock.mondtreibstoff||0)>=need?'mondtreibstoff':'treibstoff';
+  if((S.stock[item]||0)<n-1e-9)return'So viel ist nicht im Lager.';
+  if(item===fk){if((S.stock[fk]||0)<n+need-1e-9)return'Dann bleibt zu wenig Treibstoff für den Start.'}
+  else if((S.stock[fk]||0)<need-1e-9)return'Für den Start fehlen '+need+' Treibstoff im Lager.';
+  S.stock[item]-=n;S.stock[fk]-=need;
+  const T=has('frachtraketen')?30:60;
+  S.cf=S.cf||[];S.cf.push({to:S.wk==='erde'?'mond':'erde',item,n,t:T,T});
+  return'';
+}
+function arriveCargo(f){
+  const st=f.to===S.wk?S.stock:(S.off?S.off.stock:null);
+  if(!st)return;
+  st[f.item]=Math.min(99999,(st[f.item]||0)+f.n);
+  note(fmtN(f.n)+' '+ITEMS[f.item].n+' sind '+(f.to==='mond'?'auf dem Mond':'auf der Erde')+' gelandet.');
+}
+const fmtN=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const rotXY=(x,y,L,r)=>{for(let k=0;k<r;k++){const nx=L-1-y;y=x;x=nx}return[x,y]};
 function nIn(type){const d=BD[type];return d.rec?Math.max(...d.rec.map(r=>Object.keys(r.in).length)):0}
 /* Anschlüsse im ungedrehten Gebäude: Eingänge unten, von rechts nach links. Ausgang oben rechts. Hier leicht änderbar. */
@@ -1173,6 +1300,7 @@ function canPlace(type,tl){
     const sp=mineSpot(tl);
     if(!sp)return'Ein Bergwerk muss ganz auf einer Rohstofffläche stehen, eine Wasserpumpe halb im Wasser.';
     if(sp.res==='wasser'&&!has('chemie'))return'Wasserpumpen brauchen die Freischaltung „Chemie“.';
+    if((sp.res==='titan'||sp.res==='helium3'||sp.res==='seltene')&&!has('mondbergbau'))return'Dafür brauchst du die Freischaltung „Mondbergbau“.';
   }
   return'';
 }
@@ -1270,6 +1398,7 @@ const HMOD={
   hangar:{n:'Raketenhangar',col:'#ff8a5c',cost:{schwerrahmen:6,beton:40,computer:5},pw:6,uniq:1,kinds:['station'],d:'Hier werden Raketen aus Teilen zusammengebaut.'}
 };
 const ROCKETS={
+  mond:{n:'Mondrakete',cost:{schwerrahmen:8,computer:8,triebwerk:4,batterie:8,treibstoff:300},t:150,d:'Bringt die Mondbasis zum Mond. Danach kannst du dort bauen und Fracht hin und her schicken.'},
   asteroid:{n:'Asteroidenrakete',cost:{schwerrahmen:10,computer:10,triebwerk:6,verbinder:10,batterie:10,treibstoff:500},t:180,d:'Bringt dich zum Asteroidengürtel.'}
 };
 const ROUTES={'erde>station':{fl:10,fuel:1},'station>erde':{fl:10,fuel:0,need:'fracht'},};
@@ -1277,7 +1406,7 @@ const MOD_FUEL=20,STSELL=1.5,HMAX=6,HMODMAX=24,LOAD_T=6,COUNT_T=3,LIFT_T=6,cargo
 const NOTES=[];const note=m=>{if(NOTES.length<6)NOTES.push(m)};
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
 const hNew=k=>({mods:[],stock:k==='mond'?{stahl:60,kabel:40,schaltkreis:20,solarmodul:4,treibstoff:40}:{},sell:{},job:null,rk:{mond:false,asteroid:false},sb:0,pw:{s:10,d:0,eff:1}});
-const hub=k=>k==='station'?S.st:k==='mond'?S.mn:null;
+const hub=k=>k==='station'?S.st:null;
 const stockOf=k=>k==='erde'?S.stock:(hub(k)?hub(k).stock:null);
 function stEnsure(){if(S.station&&!S.st)S.st=hNew('station')}
 const padCount=()=>S.bld.filter(b=>b.type==='startplatz'&&padDone(b)).length;
@@ -1392,7 +1521,7 @@ function moonLaunch(){const e=moonErr();if(e)return e;S.st.rk.mond=false;S.fl.pu
 function arrive(f){
   if(f.sstep!==undefined&&!f.station){note('Stationsteil „'+ST_STEPS[f.sstep].n+'“ ist im Orbit angekommen.');return}
   if(f.station){S.station=true;stEnsure();note('Die Raumstation Aurora ist angekommen und in Betrieb.');return}
-  if(f.moon){S.mn=S.mn||hNew('mond');note('Die Mondrakete ist gelandet. Die Mondbasis steht.');return}
+  if(f.moon){S.mn=S.mn||{landed:1};if(!S.off&&S.wk==='erde')S.off=newMoonStash();note('Die Mondrakete ist gelandet. Die Mondbasis steht: Du erreichst sie über die Reisekarte.');return}
   if(f.mod){const h=hub(f.to);if(h){h.mods.push({t:f.mod.t,x:f.mod.x,y:f.mod.y,dir:f.mod.dir,open:0,prog:0,run:false});note(HMOD[f.mod.t].n+' ist '+(f.build?'fertig.':'angedockt.'))}return}
   if(f.item){
     if(f.to==='erde'){S.stock[f.item]=Math.min(99999,(S.stock[f.item]||0)+f.n);note(f.n+' '+ITEMS[f.item].n+' sind auf der Erde gelandet.')}
@@ -1411,6 +1540,9 @@ function padStep(dt){
 }
 function hubStep(dt){
   padStep(dt);
+  if(CATCH)return;
+  S.cf=S.cf||[];for(const f of S.cf)f.t-=dt;
+  {const dn=S.cf.filter(f=>f.t<=0);S.cf=S.cf.filter(f=>f.t>0);for(const f of dn)arriveCargo(f)}
   for(const f of S.fl)f.t-=dt;
   const done=S.fl.filter(f=>f.t<=0);S.fl=S.fl.filter(f=>f.t>0);for(const f of done)arrive(f);
   for(const k of ['station','mond']){const h=hub(k);if(h)hubTick(k,h,dt)}
@@ -1975,6 +2107,28 @@ function buildLager(){
   }
   box.append(el('p','empty','Hier landet alles, was per Band in ein Lager oder ins Basislager läuft. Bauteile für Gebäude und die Raumstation werden von hier bezahlt.'));
 }
+let cargoLive=null;
+function renderCargo(){
+  const box=$('#cargoBox');if(!box)return;
+  box.replaceChildren();cargoLive=null;
+  if(!moonReady())return;
+  const toMoon=S.wk==='erde',cap=has('frachtraketen')?2000:500,T=has('frachtraketen')?30:60;
+  box.style.cssText='border-bottom:1px solid var(--line);padding:8px 0 12px';
+  box.append(el('h3',null,'Raketenfracht: '+(toMoon?'Erde → Mond':'Mond → Erde')),
+    el('p','d','Eine Rakete bringt bis zu '+cap+' Items in '+T+' s ans Ziel. Sie braucht 1 Treibstoff pro 50 Items aus diesem Lager'+(toMoon?'.':' (Mond-Treibstoff oder normaler Treibstoff).')));
+  const sel=el('select');sel.className='rzs';sel.style.maxWidth='210px';
+  for(const k in ITEMS){const n=Math.floor(S.stock[k]||0);if(n>=1){const o=el('option',null,ITEMS[k].n+' ('+nfi(n)+')');o.value=k;sel.append(o)}}
+  const inp=el('input');inp.type='number';inp.min='1';inp.step='1';inp.inputMode='numeric';inp.placeholder='Menge';inp.style.cssText='width:84px;padding:5px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:13px';
+  const bt=el('button','btn sm','Schicken'),ba=el('button','btn sm','Max');bt.type='button';ba.type='button';
+  ba.onclick=()=>{inp.value=String(Math.min(cap,Math.floor(S.stock[sel.value]||0)))};
+  bt.onclick=()=>{const e=sendCargo(sel.value,parseInt(inp.value,10));if(e){toast(e);return}toast('Die Frachtrakete startet.');renderCargo()};
+  const row=el('div','acts');row.style.marginTop='6px';
+  if(sel.options.length)row.append(sel,inp,ba,bt);else row.append(el('p','d','Im Lager ist noch nichts, das du schicken könntest.'));
+  const fl=el('p','d');fl.style.marginTop='6px';
+  box.append(row,fl);
+  cargoLive=()=>{fl.textContent=(S.cf&&S.cf.length)?'Unterwegs: '+S.cf.map(f=>nfi(f.n)+' '+ITEMS[f.item].n+' → '+(f.to==='mond'?'Mond':'Erde')+' ('+Math.ceil(f.t)+' s)').join(' · '):''};
+  cargoLive();
+}
 const nfi=n=>Math.round(n).toLocaleString('de-DE');
 function costTxt(c){return Object.keys(c).map(k=>k==='m'?fmtM(c[k]):ITEMS[k].n+' '+fmt(c[k])).join(' · ')}
 function renderTech(){
@@ -2057,9 +2211,9 @@ function rezNode(item,amt,depth){
 }
 const REZ_TABS=[['roh','Rohstoffe'],['barren','Barren'],['teile','Teile'],['elek','Elektronik'],['chemie','Chemie'],['raum','Raumfahrt']];
 const REZ_LISTS={
-  barren:['eisen','kupfer','cateriumbarren','stahlbarren','aluminiumbarren'],
-  elek:['schaltkreis','ki','autokabel','smartplatte','computer','steuereinheit','verbinder','batterie','solarmodul'],
-  chemie:['gummi','kunststoff','treibstoff','aluminalösung','aluschrott','schwefelsaeure']
+  barren:['eisen','kupfer','cateriumbarren','stahlbarren','aluminiumbarren','titanbarren','seltenmetall'],
+  elek:['schaltkreis','ki','autokabel','smartplatte','computer','steuereinheit','verbinder','batterie','solarmodul','hightech'],
+  chemie:['gummi','kunststoff','treibstoff','aluminalösung','aluschrott','schwefelsaeure','mondtreibstoff']
 };
 function rezCat(k){
   if(ITEMS[k].raw)return'roh';
@@ -2178,7 +2332,7 @@ function renderHub(){
   ({mod:hubModTab,cargo:hubCargoTab,rk:hubRkTab,lag:hubLagTab})[hubTab](body,k);
   box.scrollTop=keep;
 }
-function hubRoutes(k){return k==='station'?[['erde>station','Erde → Station'],['station>erde','Station → Erde']].concat(S.mn?[['station>mond','Station → Mond']]:[]):[['mond>station','Mond → Station'],['station>mond','Station → Mond']]}
+function hubRoutes(k){return k==='station'?[['erde>station','Erde → Station'],['station>erde','Station → Erde']]:[]}
 function stRow(name,desc){const row=el('div','row'),m=el('div');m.append(el('h3',null,name));if(desc)m.append(el('p','d',desc));row.append(m);return{row,m}}
 function hubModTab(b,k){
   const sel2=hubSel&&hDocks(k).find(q=>q.x===hubSel.x&&q.y===hubSel.y);
@@ -2342,6 +2496,7 @@ function drawRocketBuild(c,cx,by,H,p,t,gantry,flame){
 
 /* ---------- Hinweise ---------- */
 function hintText(){
+  if(WORLD==='mond')return'';
   const has1=t=>S.bld.some(b=>b.type===t),nm=has1('mine'),mk=has1('markt'),sm=has1('schmelze'),lg=has1('lager');
   const ln=NET.edges.some(e=>!e.dead&&!e.orph);
   const toStore=NET.edges.some(e=>{const a=BID[e.a],d=BID[e.b];return a&&d&&a.type==='schmelze'&&d.type==='lager'&&!e.dead});
@@ -2384,7 +2539,7 @@ const toCell=(px,py)=>{const c=Math.floor((px-V.x)/V.k/CS),r=Math.floor((py-V.y)
 const ptrs=new Map();let tap=null,pinch=null,lpT=0;
 cvM.addEventListener('pointerdown',e=>{
   cvM.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.offsetX,y:e.offsetY});
-  if(ptrs.size===1){tap={x:e.offsetX,y:e.offsetY,t:performance.now(),moved:false};clearTimeout(lpT);if(mode==='sel'&&S.loc==='erde')lpT=setTimeout(()=>{if(tap&&!tap.moved&&ptrs.size===1){const c=toCell(tap.x,tap.y);if(c>=0){selBox={a:c,b:c};tap.lp=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(e2){}}}},450);if(mode==='belt'||mode==='erase'||mode==='blast'||(mode==='rail'&&railTool==='rail'))startDraw(toCell(e.offsetX,e.offsetY))}
+  if(ptrs.size===1){tap={x:e.offsetX,y:e.offsetY,t:performance.now(),moved:false};clearTimeout(lpT);if(mode==='sel'&&(S.loc==='erde'||S.loc==='mond'))lpT=setTimeout(()=>{if(tap&&!tap.moved&&ptrs.size===1){const c=toCell(tap.x,tap.y);if(c>=0){selBox={a:c,b:c};tap.lp=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(e2){}}}},450);if(mode==='belt'||mode==='erase'||mode==='blast'||(mode==='rail'&&railTool==='rail'))startDraw(toCell(e.offsetX,e.offsetY))}
   else{if(tap)tap.moved=true;draw=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}
 });
 cvM.addEventListener('pointermove',e=>{
@@ -2531,7 +2686,7 @@ function finishDraw(wasTap){
 }
 
 function mapTap(px,py){
-  if(S.loc!=='erde')return;
+  if(S.loc!=='erde'&&S.loc!=='mond')return;
   const i=toCell(px,py);if(i<0)return;
   const zr=zoneOfCell(i);
   if(mode==='build'){
@@ -2591,6 +2746,7 @@ function stGly(c,b,t,load){
   c.restore();
 }
 const GLY={
+  fusionkw(c,b,t){const on=b.run;c.fillStyle='#1a2a44';c.beginPath();c.arc(0,0,22,0,7);c.fill();c.strokeStyle='#7cf0e0';c.lineWidth=3;c.beginPath();c.ellipse(0,0,16,9,0,0,7);c.stroke();c.beginPath();c.ellipse(0,0,16,9,Math.PI/2,0,7);c.stroke();c.fillStyle=on?'rgba(124,240,224,'+(.55+.3*Math.sin(t*4))+')':'rgba(124,240,224,.2)';c.beginPath();c.arc(0,0,7,0,7);c.fill()},
   puffer(c,b,t){
     const rot=(b.rot||0)*Math.PI/2;c.save();c.rotate(rot);
     const f=Math.min(1,sumC(b.st||{})/BUFCAP);
@@ -3282,11 +3438,29 @@ function drawOre(c,res,x,y,h){
     c.fillStyle='#d6735a';c.beginPath();c.ellipse(18+ox*.3,12+oy*.3,6,5,-.4,0,7);c.fill();c.stroke();
     c.fillStyle='#e8957a';c.beginPath();c.ellipse(16+ox*.3,10+oy*.3,2.5,1.8,-.4,0,7);c.fill();
     c.fillStyle='#8f3a26';c.fillRect(8+ox*.3,19+oy*.3,3,2);c.fillRect(19+ox*.3,15+oy*.3,2,2);
+  }else{
+    const col=ITEMS[res]?ITEMS[res].c:'#999';
+    c.lineJoin='round';c.lineWidth=1.1;c.strokeStyle='rgba(0,0,0,.55)';
+    if(res==='helium3'){
+      c.fillStyle='rgba(255,226,138,.25)';c.beginPath();c.arc(14,14,12,0,7);c.fill();
+      for(const[qx,qy,rq]of[[10,16,4],[17,12,5],[19,19,3]]){c.fillStyle=col;c.beginPath();c.arc(qx+ox*.4,qy+oy*.4,rq,0,7);c.fill();c.stroke();c.fillStyle='rgba(255,255,255,.55)';c.fillRect(qx-1+ox*.4,qy-2+oy*.4,2,2)}
+    }else{
+      for(const[qx,qy,sc]of[[8,17,.9],[15,13,1.2],[20,19,.8]]){
+        const X=qx+ox*.5,Y=qy+oy*.5;c.fillStyle=col;poly(c,[X-5*sc,Y+4*sc,X-4*sc,Y-4*sc,X+1*sc,Y-7*sc,X+6*sc,Y-2*sc,X+5*sc,Y+5*sc]);c.fill();c.stroke();
+        c.fillStyle='rgba(255,255,255,.38)';poly(c,[X-4*sc,Y-4*sc,X+1*sc,Y-7*sc,X+2*sc,Y-1*sc,X-3*sc,Y]);c.fill();
+      }
+    }
   }
   c.restore();
 }
 function terCol(i,open,alt){
   const tr=TER[i],v=HT[i],f=open?1:.55;let r,g,b;
+  if(WORLD==='mond'){
+    const hs=(v-(HT[i-1]+HT[i-COLS])/2)*(tr===2?3:1.6);
+    if(tr===2){const m=Math.max(0,Math.min(1,(v-190)/60));r=g=b=96+m*40+hs;b+=4}
+    else{const sh=(v-128)*.16+hs;r=g=b=74+sh+(alt?1.5:0);r+=3;b+=5}
+    return'rgb('+Math.round(r*f)+','+Math.round(g*f)+','+Math.round(b*f)+')';
+  }
   if(tr===1){const dp=Math.max(0,Math.min(1,(WATER_T*255-v)/(WATER_T*255)));r=16;g=64+(1-dp)*38;b=104+(1-dp)*44}
   else if(tr===2){const m=Math.max(0,Math.min(1,(v/255-MOUNT_T)/(1-MOUNT_T))),hs=(v-(HT[i-1]+HT[i-COLS])/2)*3;r=g=b=62+m*46+hs;g+=2;b+=8;
     if(m>.55){const q=(m-.55)/.45;r+=(235-r)*q;g+=(240-g)*q;b+=(250-b)*q}}
@@ -3315,7 +3489,7 @@ function farTerrain(c){
   c.globalAlpha=1;
 }
 function drawMap(t){
-  const c=cm;c.clearRect(0,0,mw,mh);c.fillStyle='#08110f';c.fillRect(0,0,mw,mh);
+  const c=cm;c.clearRect(0,0,mw,mh);c.fillStyle=WORLD==='mond'?'#0b0c10':'#08110f';c.fillRect(0,0,mw,mh);
   c.save();c.translate(V.x,V.y);c.scale(V.k,V.k);
   const c0=Math.max(0,Math.floor(-V.x/V.k/CS)),c1=Math.min(COLS-1,Math.ceil((mw-V.x)/V.k/CS));
   const r0=Math.max(0,Math.floor(-V.y/V.k/CS)),r1=Math.min(ROWS-1,Math.ceil((mh-V.y)/V.k/CS));
@@ -3337,15 +3511,15 @@ function drawMap(t){
           c.globalAlpha=al;
           c.fillStyle='#7d8290';c.beginPath();c.moveTo(px-wd,by);c.lineTo(px,by-ph);c.lineTo(px+3,by);c.closePath();c.fill();
           c.fillStyle='#4a4f5c';c.beginPath();c.moveTo(px,by-ph);c.lineTo(px+wd,by);c.lineTo(px+3,by);c.closePath();c.fill();
-          if(m>.3){const sh=ph*.38;c.fillStyle='#f2f6fc';c.beginPath();c.moveTo(px,by-ph);c.lineTo(px-wd*.38,by-ph+sh);c.lineTo(px-wd*.1,by-ph+sh*.75);c.lineTo(px+2,by-ph+sh*1.05);c.lineTo(px+wd*.2,by-ph+sh*.8);c.lineTo(px+wd*.36,by-ph+sh);c.closePath();c.fill()}
+          if(m>.3&&WORLD!=='mond'){const sh=ph*.38;c.fillStyle='#f2f6fc';c.beginPath();c.moveTo(px,by-ph);c.lineTo(px-wd*.38,by-ph+sh);c.lineTo(px-wd*.1,by-ph+sh*.75);c.lineTo(px+2,by-ph+sh*1.05);c.lineTo(px+wd*.2,by-ph+sh*.8);c.lineTo(px+wd*.36,by-ph+sh);c.closePath();c.fill()}
           c.globalAlpha=1;
         }
       }else if(dep){
         c.fillStyle=ITEMS[dep.res].c;c.globalAlpha=open?.16:.08;c.fillRect(x,y,CS,CS);
         c.globalAlpha=open?1:.4;if(V.k>.3)drawOre(c,dep.res,x,y,h);c.globalAlpha=1;
       }else if(h<50){c.fillStyle=open?'rgba(120,135,130,.4)':'rgba(90,105,100,.2)';c.beginPath();c.moveTo(x+6+h%6,y+20);c.lineTo(x+13,y+7+h%5);c.lineTo(x+22,y+18);c.closePath();c.fill()}
-      else if(h<110){c.fillStyle=open?'rgba(40,110,60,.55)':'rgba(40,110,60,.25)';c.beginPath();c.arc(x+8+h%9,y+9+h%11,3.2,0,7);c.arc(x+13+h%7,y+14+h%6,2.6,0,7);c.fill()}
-      else if(h>=940){
+      else if(h<110){if(WORLD==='mond'){c.strokeStyle=open?'rgba(30,32,40,.5)':'rgba(30,32,40,.25)';c.lineWidth=1.4;c.beginPath();c.ellipse(x+10+h%8,y+12+h%7,4+h%3,2.6,0,0,7);c.stroke()}else{c.fillStyle=open?'rgba(40,110,60,.55)':'rgba(40,110,60,.25)';c.beginPath();c.arc(x+8+h%9,y+9+h%11,3.2,0,7);c.arc(x+13+h%7,y+14+h%6,2.6,0,7);c.fill()}}
+      else if(h>=940&&WORLD!=='mond'){
         const m2=mix(i*7+13),ox=(m2%15)-7,oy=((m2>>>4)%9)-4,sc=.75+((m2>>>8)%50)/100,tn=(m2>>>14)%3,bx=x+CS/2+ox,by=y+CS-4+oy;
         c.globalAlpha=open?1:.5;
         c.fillStyle='#5b3f2a';c.fillRect(bx-1.5*sc,by-5*sc,3*sc,6*sc);
@@ -3433,7 +3607,7 @@ function drawMap(t){
 /* Reisekarte */
 const SLOTS=[{k:'sonne',n:'Sonne'},{k:'erde',n:'Erde'},{k:'station',n:'Station'},{k:'mond',n:'Mond'},{k:'guertel',n:'Gürtel'},{k:'mars',n:'Mars'}];
 const sstars=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.1+.3,p:Math.random()*6.28,s:.5+Math.random()*1.4}));
-function slotOpen(k){return k==='erde'||(k==='station'&&S.station)||(k==='guertel'&&!!(S.st&&S.st.rk.asteroid))}
+function slotOpen(k){return k==='erde'||(k==='mond'&&moonReady())||(k==='station'&&S.station)||(k==='guertel'&&!!(S.st&&S.st.rk.asteroid))}
 function slotXY(i){return{x:(i+.5)*sw/SLOTS.length,y:sh*.44}}
 function drawSolar(t){
   const c=cs;c.clearRect(0,0,sw,sh);
@@ -3465,22 +3639,34 @@ function drawSolar(t){
 }
 cvS.addEventListener('click',e=>{
   const r=cvS.getBoundingClientRect(),x=e.clientX-r.left,sl=SLOTS[Math.floor(x/(sw/SLOTS.length))];if(!sl)return;
-  if(sl.k==='erde'||sl.k==='station'||sl.k==='mond'||sl.k==='guertel'){if(slotOpen(sl.k)){goLoc(sl.k);closeModal()}else toast(sl.k==='station'?'Die Raumstation musst du erst bauen (Rakete oben rechts).':sl.k==='mond'?'Die Mondkarte kommt später. Der Mond ist schon auf der Reisekarte, aber noch nicht besuchbar.':'Dafür brauchst du die Asteroidenrakete aus dem Hangar der Station.')}
+  if(sl.k==='erde'||sl.k==='station'||sl.k==='mond'||sl.k==='guertel'){if(slotOpen(sl.k)){goLoc(sl.k);closeModal()}else toast(sl.k==='station'?'Die Raumstation musst du erst bauen (Rakete oben rechts).':sl.k==='mond'?'Die Mondbasis musst du erst bauen: Mondrakete im Hangar der Raumstation zusammenbauen und starten.':'Dafür brauchst du die Asteroidenrakete aus dem Hangar der Station.')}
   else if(sl.k==='sonne')toast('Die Sonne ist das Kraftwerk der Zukunft.');
   else toast('Dieser Ort ist noch nicht freigeschaltet.');
 });
 function goLoc(k){
+  const tw=k==='mond'?'mond':'erde';
+  let catchSec=0;
+  if(S.wk!==tw){
+    if(!moonReady()||!S.off){toast('Die Mondbasis gibt es noch nicht.');return}
+    sel=null;draw=null;setMode('sel');
+    const left=swapWorld(tw);
+    for(const q in lagerRows)lagerRows[q].seen=false;
+    homeView();renderPanel();
+    catchSec=Math.min(8*3600,(Date.now()-left)/1000);
+  }
   S.loc=k;draw=null;
   const p=$('#place'),stg=$('#station');
   stg.hidden=true;
-  if(k==='erde'){p.hidden=true;document.documentElement.style.setProperty('--loc','#4cc9f0')}
-  else if((k==='station'||k==='mond')&&hub(k)){p.hidden=true;document.documentElement.style.setProperty('--loc','#a99bff');curHub=k;hubSel=null;stg.hidden=false;renderHub()}
+  if(k==='erde'||k==='mond'){p.hidden=true;document.documentElement.style.setProperty('--loc',k==='mond'?'#c9b8ff':'#4cc9f0')}
+  else if(k==='station'&&hub(k)){p.hidden=true;document.documentElement.style.setProperty('--loc','#a99bff');curHub=k;hubSel=null;stg.hidden=false;renderHub()}
   else{
     document.documentElement.style.setProperty('--loc','#a99bff');
     p.replaceChildren();p.hidden=false;
     const b=el('button','btn','Zurück zur Erde');b.type='button';b.onclick=()=>goLoc('erde');
     p.append(el('h2',null,'Asteroidengürtel'),el('p',null,'Die Rakete ist angekommen. Die Ortskarte für den Gürtel bauen wir im nächsten Schritt.'),b);
   }
+  if(catchSec>=30){CATCH=true;offline(catchSec,()=>{CATCH=false})}
+  if(typeof renderBar==='function'){try{renderBar()}catch(e){}}
 }
 
 /* ---------- Schleife ---------- */
@@ -3534,7 +3720,7 @@ async function cloudFetch(){
 }
 function applyLoaded(js){
   const old=S;if(!load(js)){S=old;return false}
-  save();sel=null;goLoc('erde');setMode('sel');renderTech();renderMis();homeView();return true;
+  save();sel=null;goLoc(S.wk==='mond'?'mond':'erde');setMode('sel');renderTech();renderMis();homeView();return true;
 }
 async function cloudInit(t0){
   CL.t0=t0;
@@ -3656,21 +3842,21 @@ function codeInit(){
 
 function saveNote(ok){try{const el2=document.getElementById('saveInfo');if(!el2)return;if(ok){const d=new Date();el2.textContent='Automatisch gespeichert um '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' Uhr (in diesem Browser).'}else{el2.textContent='Achtung: Dein Browser erlaubt kein Speichern. Kopiere deinen Spielstand sonst regelmäßig mit dem Knopf oben.';if(!saveWarn){saveWarn=true;toast('Dein Browser speichert nicht automatisch. Nutze in den Einstellungen „Spielstand kopieren“.')}}}catch(e){}}
 function load(js){
-  try{const j=js||localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o&&(o.v>=13&&o.v<=14)&&Array.isArray(o.bld)){S=Object.assign(fresh(),o);if(o.v===13){S.tech=Object.assign({konstrukteur:true,verteiler:true,kohle:true},S.tech||{})}S.v=14;migrateHubs();stEnsure();for(const k in S.belts)if(S.belts[k].br)delete S.belts[k];for(const b of S.bld)if(b.type==='mine')b.pur=1;reindex();return true}}}catch(e){}
-  S=fresh();reindex();return false;
+  try{const j=js||localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o&&(o.v>=13&&o.v<=14)&&Array.isArray(o.bld)){S=Object.assign(fresh(),o);if(o.v===13){S.tech=Object.assign({konstrukteur:true,verteiler:true,kohle:true},S.tech||{})}S.v=14;if(S.mn&&S.mn.mods)S.mn={landed:1};S.cf=S.cf||[];S.wk=(S.wk==='mond'&&S.off)?'mond':'erde';if(S.wk==='erde'&&!S.off&&S.mn)S.off=newMoonStash();useWorld(S.wk);migrateHubs();stEnsure();for(const k in S.belts)if(S.belts[k].br)delete S.belts[k];for(const b of S.bld)if(b.type==='mine')b.pur=1;reindex();return true}}}catch(e){}
+  useWorld('erde');S=fresh();reindex();return false;
 }
 let last=performance.now(),acc=0,incEma=0,rpEma=0,uiT=0,incAcc=0,rpAcc=0,incTime=0;
 function frame(now){
   let dtR=(now-last)/1000;last=now;
   if(dtR>3){offline(dtR)}
-  else if(dtR>0){
+  else if(dtR>0&&!OFFB){
     const sd=Math.min(dtR,.5);acc+=sd*S.speed;S.play+=sd;let n=0;
     while(acc>=.25&&n<12){step(.25);acc-=.25;n++}if(n>=12)acc=0;
     incAcc+=INC;INC=0;rpAcc+=INC_RP;INC_RP=0;incTime+=sd*S.speed;
     if(incTime>=2){incEma=incEma*.6+(incAcc/incTime)*.4;rpEma=rpEma*.6+(rpAcc/incTime)*.4;incAcc=0;rpAcc=0;incTime=0}
   }
   ALPHA=Math.max(0,Math.min(1,acc/.25));
-  const t=reduce?0:now/1000;if(S.loc==='erde'){drawMap(t);drawMini()}else if(S.loc==='station'||S.loc==='mond')drawHub(t);if(modalK==='travel')drawSolar(t);
+  const t=reduce?0:now/1000;if(S.loc==='erde'||S.loc==='mond'){drawMap(t);drawMini()}else if(S.loc==='station')drawHub(t);if(modalK==='travel')drawSolar(t);
   if(now-uiT>250){uiT=now;updateUI()}
   requestAnimationFrame(frame);
 }
@@ -3687,7 +3873,7 @@ function offline(sec,done){
     incAcc=0;rpAcc=0;INC=0;INC_RP=0;incTime=0;
     const gm=S.money-m0,gr=S.rp-r0,a=[];
     if(gm>=1)a.push('+'+fmtM(gm));if(gr>=1)a.push('+'+fmt(gr)+' Forschung');
-    toast('Während deiner Abwesenheit ('+fmtT(sec)+'): '+(a.length?a.join(', '):'nichts produziert'));
+    toast(CATCH?'Während du auf der anderen Welt warst, haben die Fabriken '+fmtT(sec)+' weitergearbeitet.'+(a.length?' '+a.join(', ')+'.':''):'Während deiner Abwesenheit ('+fmtT(sec)+'): '+(a.length?a.join(', '):'nichts produziert'));
     done&&done();
   };
   const chunk=()=>{
@@ -3739,14 +3925,15 @@ function resetBelts(){
 }
 function updateUI(){
   while(NOTES.length)toast(NOTES.shift());
-  if(S.loc==='station'||S.loc==='mond')hubUpdate();
+  if(S.loc==='station')hubUpdate();
+  if(modalK==='lager'&&typeof cargoLive==='function')cargoLive();
   {const sg=S.station+'|'+padCount()+'|'+S.bld.filter(b=>b.type==='startplatz').map(b=>b.stg).join(',')+'|'+(S.sp?S.sp.i:0);if(S._ms!==sg){S._ms=sg;renderMis()}}
   $('#hMoney').textContent=fmtM(S.money);$('#hInc').textContent=incEma>0.05?'+'+fmt(incEma)+' $/s':'–';
   const p=S.pwr||{s:10,d:0,eff:1};
   $('#hPow').textContent=Math.round(p.d)+'/'+Math.round(p.s)+' MW';
   $('#hBar').style.width=Math.min(100,p.s>0?p.d/p.s*100:100)+'%';$('#hBarW').classList.toggle('low',p.eff<.99);
   
-  $('#clock').textContent=fmtT(S.play);
+  $('#clock').textContent=(WORLD==='mond'?'Mond · ':'')+fmtT(S.play);
   const h=hintText(),he=$('#hint');he.hidden=!h;if(h)he.textContent=h;
   for(const f of live)f();
   for(const k in lagerRows){const q=lagerRows[k],n=Math.floor(S.stock[k]||0);if(n>=1)q.seen=true;q.row.hidden=!q.seen;q.num.textContent=fmt(n);q.bt.disabled=n<1;q.bt2.disabled=n<1}
@@ -3782,7 +3969,7 @@ function watchVisible(){
 const MT={rez:'Rezeptbuch',lager:'Lager',for:'Freischaltungen',mis:'Raumstation',travel:'Reisekarte',board:'Bestenliste',set:'Einstellungen'};
 function openModal(k){
   modalK=k;for(const x in MT)$('#p-'+x).hidden=x!==k;
-  $('#mtitle').textContent=MT[k];$('#modal').hidden=false;document.querySelector('.mcard').classList.toggle('wide',k==='rez');if(k==='rez'){rezTab=rezCat(rezItem);rezQ='';renderRez()}if(k==='travel')fitSolar();if(k==='board')boardOpen();
+  $('#mtitle').textContent=MT[k];$('#modal').hidden=false;document.querySelector('.mcard').classList.toggle('wide',k==='rez');if(k==='rez'){rezTab=rezCat(rezItem);rezQ='';renderRez()}if(k==='travel')fitSolar();if(k==='board')boardOpen();if(k==='lager')renderCargo();
 }
 function closeModal(){modalK=null;$('#modal').hidden=true}
 const cvI=$('#mini'),ci2=cvI.getContext('2d');
@@ -3802,7 +3989,7 @@ function init(){
   fitCanvases();homeView();
   if('ResizeObserver' in window){new ResizeObserver(()=>{const o=mw;fitCanvases();if(Math.abs(o-mw)>2)homeView()}).observe($('#game'))}
   buildLager();renderTech();renderMis();renderPanel();
-  goLoc(S.loc==='station'&&S.station?'station':'erde');
+  goLoc(S.wk==='mond'?'mond':S.loc==='station'&&S.station?'station':'erde');
   document.querySelectorAll('.menu button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
   document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openModal(b.dataset.open)));
   $('#mclose').onclick=closeModal;$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
@@ -3821,7 +4008,7 @@ function init(){
     if(!this.classList.contains('arm')){this.classList.add('arm');this.textContent='Wirklich alles löschen?';armT=setTimeout(()=>{this.classList.remove('arm');this.textContent='Neu starten'},4000);return}
     clearTimeout(armT);this.classList.remove('arm');this.textContent='Neu starten';
     try{localStorage.removeItem(KEY)}catch(e){}
-    S=fresh();reindex();sel=null;goLoc('erde');setMode('sel');renderTech();renderMis();syncSpeed();homeView();closeModal();toast('Neues Spiel gestartet.');
+    useWorld('erde');S=fresh();reindex();sel=null;goLoc('erde');setMode('sel');renderTech();renderMis();syncSpeed();homeView();closeModal();toast('Neues Spiel gestartet.');
   });
   $('#expSave').addEventListener('click',()=>{
     save();let txt='';try{txt='STW1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){toast('Spielstand konnte nicht erzeugt werden.');return}
@@ -3833,7 +4020,7 @@ function init(){
     let t=($('#saveBox').value||'').trim();if(!t){toast('Füge zuerst den kopierten Spielstand in das Feld ein.');return}
     let js;try{if(t.startsWith('STW1:'))t=t.slice(5);js=decodeURIComponent(escape(atob(t.replace(/\s+/g,''))));const o=JSON.parse(js);if(!(o&&o.v>=13&&o.v<=14&&Array.isArray(o.bld)))throw 0}catch(e){toast('Das ist kein gültiger Spielstand.');return}
     const old=S;if(!load(js)){S=old;toast('Spielstand konnte nicht geladen werden.');return}
-    save();sel=null;goLoc('erde');setMode('sel');renderTech();renderMis();homeView();closeModal();$('#saveBox').value='';toast('Spielstand geladen.');
+    save();sel=null;goLoc(S.wk==='mond'?'mond':'erde');setMode('sel');renderTech();renderMis();homeView();closeModal();$('#saveBox').value='';toast('Spielstand geladen.');
   });
   $('#cloudSave').addEventListener('click',async()=>{if(!CL.ok){toast('Die Cloud ist gerade nicht verfügbar.');return}await cloudPush(true);toast('In die Cloud gespeichert.')});
   $('#cloudLoad').addEventListener('click',async()=>{if(!CL.ok){toast('Die Cloud ist gerade nicht verfügbar.');return}try{const c=await cloudFetch();if(!c){toast('In der Cloud ist noch kein Spielstand.');return}if(applyLoaded(c.js)){CL.last='';closeModal();toast('Spielstand aus der Cloud geladen.')}else toast('Cloud-Spielstand konnte nicht geladen werden.')}catch(e){toast('Cloud nicht erreichbar.')}});
