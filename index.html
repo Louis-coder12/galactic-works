@@ -339,7 +339,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
   <div class="glass speed">
     <button type="button" data-speed="1" aria-pressed="true">&times;1</button>
     <button type="button" data-speed="5" aria-pressed="false">&times;5</button>
-    <button type="button" data-speed="20" aria-pressed="false">&times;20</button>
   </div>
 
   <div class="modal" id="modal" hidden>
@@ -367,7 +366,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
           <div id="codeBox" hidden><p class="sh">Dein Spielercode</p><p class="note">Der Code ist wie ein Passwort für deinen Spielstand und deinen Bestenlisten-Namen. Schreib ihn dir auf und gib ihn niemandem. Auf einem neuen Handy gibst du ihn hier ein, dann ist alles wieder da.</p><p class="num" id="codeShow" style="letter-spacing:.06em;user-select:all"></p><div class="setrow"><input id="codeIn" placeholder="Anderen Code eingeben" autocomplete="off" style="flex:1;min-width:150px;min-height:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:13px"><button type="button" class="btn sm" id="codeBtn">Code übernehmen</button></div><p class="note" id="codeMsg"></p></div>
           <p class="note">Kopieren: Auf der Karte einen Finger gedrückt halten und über den Bereich ziehen, dann loslassen. Alle Gebäude und Bänder darin lassen sich woanders einfügen und drehen.</p>
           <p class="sh">Größe der Oberfläche</p><div class="seg" id="uiz"></div>
-          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Deine Fabrik arbeitet auch weiter, wenn du nicht spielst, bis zu 8 Stunden lang.</p>
+          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Deine Fabrik arbeitet auch weiter, wenn du nicht spielst, bis zu 2 Stunden lang.</p>
         </section>
       </div>
     </div>
@@ -716,7 +715,7 @@ const outItem=r=>r&&r.out?Object.keys(r.out)[0]||null:null;
 function recOf(b){if(b.type==='mine')return MREC[b.res];const d=BD[b.type];return d.rec?(d.rec[b.ri||0]||d.rec[0]):null}
 const MPW={uran:4,oel:3,wasser:2,caterium:3,bauxit:3,helium3:4,titan:3,seltene:3},MCOST={uran:600,oel:200,wasser:300,caterium:250,bauxit:200,schwefel:150,quarz:120,mondgestein:100,eis:150,titan:250,helium3:600,seltene:350};
 function pwOf(b){if(b.type==='mine')return MPW[b.res]||2;return BD[b.type].pw||0}
-function genOf(b){const d=BD[b.type];return b.type==='solarpark'?solarMW():d.gen||0}
+function genOf(b){const d=BD[b.type];if(WORLD==='mond'&&b.type==='basis')return 0;return b.type==='solarpark'?solarMW():d.gen||0}
 function spd(b){const d=BD[b.type];if(b.type==='mine')return(b.pur||1)*mineMult();if(d.kind==='plant')return 1;return machMult()}
 function costOf(type,res){if(type==='mine')return{m:MCOST[res]||80};return BD[type].cost}
 function nameOf(b){return b.type==='mine'?MNAME[b.res]:BD[b.type].n}
@@ -753,7 +752,7 @@ function useWorld(k){
 }
 function newMoonStash(){
   const f=fresh();
-  return{t:Date.now(),stock:{eisenplatte:150,kabel:100,schaltkreis:30,beton:80,stahltraeger:20,solarmodul:8,treibstoff:60,computer:2},bld:f.bld,belts:{},zones:{A:true},nid:f.nid,tick:0,bl:[],rails:{},trains:[],pwr:{s:10,d:0,eff:1},tq:null};
+  return{t:Date.now(),stock:{eisenplatte:20,treibstoff:30},bld:f.bld,belts:{},zones:{A:true},nid:f.nid,tick:0,bl:[],rails:{},trains:[],pwr:{s:10,d:0,eff:1},tq:null};
 }
 function stashNow(){
   const tq={};for(const E of NET.edges)if(E.q&&E.q.length)tq[E.a+'>'+E.b+'>'+E.final]=E.q.map(x=>[x.item,Math.round(x.u*100)/100]);
@@ -769,26 +768,32 @@ function swapWorld(k){
   return nxt.t||Date.now();
 }
 const moonReady=()=>!!S.mn&&(S.wk==='mond'||!!S.off);
-function sendCargo(item,n){
+const stockAt=k=>k==='station'?(S.st?S.st.stock:null):k===S.wk?S.stock:(S.off?S.off.stock:null);
+/* dry=true prüft nur. Orte: 'erde', 'mond', 'station'. */
+function sendCargo(item,n,from,to,dry){
+  from=from||S.wk;to=to||(S.wk==='erde'?'mond':'erde');
   if(!moonReady())return'Die Mondbasis gibt es noch nicht.';
+  if((from==='station'||to==='station')&&!(S.station&&S.st))return'Die Raumstation gibt es noch nicht.';
+  const st=stockAt(from);if(!st)return'Dort gibt es noch kein Lager.';
   n=Math.floor(n);if(!(n>=1))return'Gib erst eine Menge ein.';
   const cap=has('frachtraketen')?2000:500;if(n>cap)return'Eine Rakete trägt höchstens '+cap+' Items.';
   if(!ITEMS[item])return'Wähle ein Item.';
   const need=Math.ceil(n/50);
-  let fk=S.wk==='mond'&&(S.stock.mondtreibstoff||0)>=need?'mondtreibstoff':'treibstoff';
-  if((S.stock[item]||0)<n-1e-9)return'So viel ist nicht im Lager.';
-  if(item===fk){if((S.stock[fk]||0)<n+need-1e-9)return'Dann bleibt zu wenig Treibstoff für den Start.'}
-  else if((S.stock[fk]||0)<need-1e-9)return'Für den Start fehlen '+need+' Treibstoff im Lager.';
-  S.stock[item]-=n;S.stock[fk]-=need;
-  const T=has('frachtraketen')?30:60;
-  S.cf=S.cf||[];S.cf.push({to:S.wk==='erde'?'mond':'erde',item,n,t:T,T});
+  const fk=from==='mond'&&(st.mondtreibstoff||0)>=need?'mondtreibstoff':'treibstoff';
+  if((st[item]||0)<n-1e-9)return'So viel ist nicht im Lager.';
+  if(item===fk){if((st[fk]||0)<n+need-1e-9)return'Dann bleibt zu wenig Treibstoff für den Start.'}
+  else if((st[fk]||0)<need-1e-9)return'Für den Start fehlen '+need+' Treibstoff im Lager.';
+  if(dry)return'';
+  st[item]-=n;st[fk]-=need;
+  const T=((from==='station'||to==='station')?40:60)*(has('frachtraketen')?.5:1);
+  S.cf=S.cf||[];S.cf.push({from,to,item,n,t:T,T});
   return'';
 }
 function arriveCargo(f){
-  const st=f.to===S.wk?S.stock:(S.off?S.off.stock:null);
+  const st=stockAt(f.to);
   if(!st)return;
   st[f.item]=Math.min(99999,(st[f.item]||0)+f.n);
-  note(fmtN(f.n)+' '+ITEMS[f.item].n+' sind '+(f.to==='mond'?'auf dem Mond':'auf der Erde')+' gelandet.');
+  note(fmtN(f.n)+' '+ITEMS[f.item].n+' sind '+(f.to==='mond'?'auf dem Mond':f.to==='station'?'auf der Station':'auf der Erde')+' gelandet.');
 }
 const fmtN=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const rotXY=(x,y,L,r)=>{for(let k=0;k<r;k++){const nx=L-1-y;y=x;x=nx}return[x,y]};
@@ -1401,7 +1406,7 @@ const ROCKETS={
   mond:{n:'Mondrakete',cost:{schwerrahmen:8,computer:8,triebwerk:4,batterie:8,treibstoff:300},t:150,d:'Bringt die Mondbasis zum Mond. Danach kannst du dort bauen und Fracht hin und her schicken.'},
   asteroid:{n:'Asteroidenrakete',cost:{schwerrahmen:10,computer:10,triebwerk:6,verbinder:10,batterie:10,treibstoff:500},t:180,d:'Bringt dich zum Asteroidengürtel.'}
 };
-const ROUTES={'erde>station':{fl:10,fuel:1},'station>erde':{fl:10,fuel:0,need:'fracht'},};
+const ROUTES={'erde>station':{fl:10,fuel:1},'station>erde':{fl:10,fuel:0,need:'fracht'},'station>mond':{fl:40,fuel:1}};
 const MOD_FUEL=20,STSELL=1.5,HMAX=6,HMODMAX=24,LOAD_T=6,COUNT_T=3,LIFT_T=6,cargoFuel=n=>Math.ceil(n/4);
 const NOTES=[];const note=m=>{if(NOTES.length<6)NOTES.push(m)};
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -1484,6 +1489,7 @@ function hOrder(k,t,x,y){
   return'';
 }
 function hRouteErr(from,to){
+  if(to==='mond'){if(!moonReady())return'Die Mondbasis gibt es noch nicht.';return''}
   const r=ROUTES[from+'>'+to];if(!r)return'Keine Verbindung.';
   if(from==='erde'&&!padCount())return'Du brauchst eine fertige Startrampe auf der Erde.';
   if(from!=='erde'&&!hub(from))return'Dort gibt es noch keine Basis.';
@@ -1493,11 +1499,13 @@ function hRouteErr(from,to){
 }
 function hCargoNeed(from,to,item,n){const c={};c[item]=n;if(ROUTES[from+'>'+to].fuel)c.treibstoff=(c.treibstoff||0)+cargoFuel(n);return c}
 function hCargoErr(from,to,item,n){
+  if(to==='mond'){const e0=hRouteErr(from,to);if(e0)return e0;return sendCargo(item,n,from,to,true)}
   const e=hRouteErr(from,to);if(e)return e;
   if(!ITEMS[item]||ITEMS[item].raw)return'Nur Fertigwaren.';
   return hHave(stockOf(from),hCargoNeed(from,to,item,n))?'':'Nicht genug im Lager (der Start braucht Treibstoff).';
 }
 function hCargo(from,to,item,n){
+  if(to==='mond')return sendCargo(item,n,from,to);
   const e=hCargoErr(from,to,item,n);if(e)return e;
   const need=hCargoNeed(from,to,item,n),st=stockOf(from);for(const i in need)st[i]-=need[i];
   const r=ROUTES[from+'>'+to];
@@ -2114,19 +2122,21 @@ function renderCargo(){
   if(!moonReady())return;
   const toMoon=S.wk==='erde',cap=has('frachtraketen')?2000:500,T=has('frachtraketen')?30:60;
   box.style.cssText='border-bottom:1px solid var(--line);padding:8px 0 12px';
-  box.append(el('h3',null,'Raketenfracht: '+(toMoon?'Erde → Mond':'Mond → Erde')),
+  const dests=toMoon?[['mond','Mond']]:[['erde','Erde']].concat(S.station&&S.st?[['station','Station']]:[]);
+  const dsel=el('select');dsel.className='rzs';dsel.style.maxWidth='130px';for(const [v,n] of dests){const o=el('option',null,'nach '+n);o.value=v;dsel.append(o)}
+  box.append(el('h3',null,'Raketenfracht: '+(toMoon?'Erde → Mond':'Mond → Erde oder Station')),
     el('p','d','Eine Rakete bringt bis zu '+cap+' Items in '+T+' s ans Ziel. Sie braucht 1 Treibstoff pro 50 Items aus diesem Lager'+(toMoon?'.':' (Mond-Treibstoff oder normaler Treibstoff).')));
   const sel=el('select');sel.className='rzs';sel.style.maxWidth='210px';
   for(const k in ITEMS){const n=Math.floor(S.stock[k]||0);if(n>=1){const o=el('option',null,ITEMS[k].n+' ('+nfi(n)+')');o.value=k;sel.append(o)}}
   const inp=el('input');inp.type='number';inp.min='1';inp.step='1';inp.inputMode='numeric';inp.placeholder='Menge';inp.style.cssText='width:84px;padding:5px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:13px';
   const bt=el('button','btn sm','Schicken'),ba=el('button','btn sm','Max');bt.type='button';ba.type='button';
   ba.onclick=()=>{inp.value=String(Math.min(cap,Math.floor(S.stock[sel.value]||0)))};
-  bt.onclick=()=>{const e=sendCargo(sel.value,parseInt(inp.value,10));if(e){toast(e);return}toast('Die Frachtrakete startet.');renderCargo()};
+  bt.onclick=()=>{const e=sendCargo(sel.value,parseInt(inp.value,10),S.wk,dsel.value);if(e){toast(e);return}toast('Die Frachtrakete startet.');renderCargo()};
   const row=el('div','acts');row.style.marginTop='6px';
-  if(sel.options.length)row.append(sel,inp,ba,bt);else row.append(el('p','d','Im Lager ist noch nichts, das du schicken könntest.'));
+  if(sel.options.length)row.append(sel,...(dests.length>1?[dsel]:[]),inp,ba,bt);else row.append(el('p','d','Im Lager ist noch nichts, das du schicken könntest.'));
   const fl=el('p','d');fl.style.marginTop='6px';
   box.append(row,fl);
-  cargoLive=()=>{fl.textContent=(S.cf&&S.cf.length)?'Unterwegs: '+S.cf.map(f=>nfi(f.n)+' '+ITEMS[f.item].n+' → '+(f.to==='mond'?'Mond':'Erde')+' ('+Math.ceil(f.t)+' s)').join(' · '):''};
+  cargoLive=()=>{fl.textContent=(S.cf&&S.cf.length)?'Unterwegs: '+S.cf.map(f=>nfi(f.n)+' '+ITEMS[f.item].n+' → '+(f.to==='mond'?'Mond':f.to==='station'?'Station':'Erde')+' ('+Math.ceil(f.t)+' s)').join(' · '):''};
   cargoLive();
 }
 const nfi=n=>Math.round(n).toLocaleString('de-DE');
@@ -2332,7 +2342,7 @@ function renderHub(){
   ({mod:hubModTab,cargo:hubCargoTab,rk:hubRkTab,lag:hubLagTab})[hubTab](body,k);
   box.scrollTop=keep;
 }
-function hubRoutes(k){return k==='station'?[['erde>station','Erde → Station'],['station>erde','Station → Erde']]:[]}
+function hubRoutes(k){return k==='station'?[['erde>station','Erde → Station'],['station>erde','Station → Erde']].concat(moonReady()?[['station>mond','Station → Mond']]:[]):[]}
 function stRow(name,desc){const row=el('div','row'),m=el('div');m.append(el('h3',null,name));if(desc)m.append(el('p','d',desc));row.append(m);return{row,m}}
 function hubModTab(b,k){
   const sel2=hubSel&&hDocks(k).find(q=>q.x===hubSel.x&&q.y===hubSel.y);
@@ -2354,7 +2364,7 @@ function hubCargoTab(b,k){
   for(const [id,n] of routes){const bt=el('button',null,n);bt.type='button';bt.setAttribute('aria-pressed',String(cargoRoute===id));bt.onclick=()=>{cargoRoute=id;renderHub()};seg.append(bt)}
   b.append(seg);
   const [from,to]=cargoRoute.split('>'),r=ROUTES[cargoRoute];
-  b.append(el('p','d','Flug '+r.fl+' s'+(r.fuel?'. Der Start kostet 1 Treibstoff pro 4 Einheiten aus dem Lager von '+(from==='erde'?'der Erde':from==='station'?'der Station':'der Mondbasis')+'.':'.')));
+  b.append(el('p','d','Flug '+r.fl+' s'+(r.fuel?(to==='mond'?'. Der Start kostet 1 Treibstoff pro 50 Einheiten aus dem Lager von ':'. Der Start kostet 1 Treibstoff pro 4 Einheiten aus dem Lager von ')+(from==='erde'?'der Erde':from==='station'?'der Station':'der Mondbasis')+'.':'.')));
   const route=el('p','why');b.append(route);stLive.push(()=>{route.textContent=hRouteErr(from,to)});
   for(const i in ITEMS){
     if(ITEMS[i].raw)continue;
@@ -3652,7 +3662,7 @@ function goLoc(k){
     const left=swapWorld(tw);
     for(const q in lagerRows)lagerRows[q].seen=false;
     homeView();renderPanel();
-    catchSec=Math.min(8*3600,(Date.now()-left)/1000);
+    catchSec=Math.min(2*3600,(Date.now()-left)/1000);
   }
   S.loc=k;draw=null;
   const p=$('#place'),stg=$('#station');
@@ -3842,7 +3852,7 @@ function codeInit(){
 
 function saveNote(ok){try{const el2=document.getElementById('saveInfo');if(!el2)return;if(ok){const d=new Date();el2.textContent='Automatisch gespeichert um '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' Uhr (in diesem Browser).'}else{el2.textContent='Achtung: Dein Browser erlaubt kein Speichern. Kopiere deinen Spielstand sonst regelmäßig mit dem Knopf oben.';if(!saveWarn){saveWarn=true;toast('Dein Browser speichert nicht automatisch. Nutze in den Einstellungen „Spielstand kopieren“.')}}}catch(e){}}
 function load(js){
-  try{const j=js||localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o&&(o.v>=13&&o.v<=14)&&Array.isArray(o.bld)){S=Object.assign(fresh(),o);if(o.v===13){S.tech=Object.assign({konstrukteur:true,verteiler:true,kohle:true},S.tech||{})}S.v=14;if(S.mn&&S.mn.mods)S.mn={landed:1};S.cf=S.cf||[];S.wk=(S.wk==='mond'&&S.off)?'mond':'erde';if(S.wk==='erde'&&!S.off&&S.mn)S.off=newMoonStash();useWorld(S.wk);migrateHubs();stEnsure();for(const k in S.belts)if(S.belts[k].br)delete S.belts[k];for(const b of S.bld)if(b.type==='mine')b.pur=1;reindex();return true}}}catch(e){}
+  try{const j=js||localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o&&(o.v>=13&&o.v<=14)&&Array.isArray(o.bld)){S=Object.assign(fresh(),o);if(o.v===13){S.tech=Object.assign({konstrukteur:true,verteiler:true,kohle:true},S.tech||{})}S.v=14;if(S.speed>5)S.speed=5;if(S.mn&&S.mn.mods)S.mn={landed:1};S.cf=S.cf||[];S.wk=(S.wk==='mond'&&S.off)?'mond':'erde';if(S.wk==='erde'&&!S.off&&S.mn)S.off=newMoonStash();useWorld(S.wk);migrateHubs();stEnsure();for(const k in S.belts)if(S.belts[k].br)delete S.belts[k];for(const b of S.bld)if(b.type==='mine')b.pur=1;reindex();return true}}}catch(e){}
   useWorld('erde');S=fresh();reindex();return false;
 }
 let last=performance.now(),acc=0,incEma=0,rpEma=0,uiT=0,incAcc=0,rpAcc=0,incTime=0;
@@ -3862,7 +3872,7 @@ function frame(now){
 }
 let OFFB=false;
 function offline(sec,done){
-  sec=Math.min(sec,8*3600);if(sec<30){done&&done();return}
+  sec=Math.min(sec,2*3600);if(sec<30){done&&done();return}
   const m0=S.money,r0=S.rp;OFFB=true;
   const ov=document.createElement('div');ov.style.cssText='position:absolute;inset:0;z-index:70;display:grid;place-content:center;justify-items:center;gap:10px;background:#050810;color:#e8eefb;font:600 16px Oxanium,system-ui,sans-serif;text-align:center;padding:20px';
   ov.innerHTML='<div>Galactic Works</div><div id="offT" style="font-weight:500;font-size:13px;color:#8e9cba">Deine Fabrik hat gearbeitet … 0 %</div><div style="width:200px;height:6px;border-radius:3px;background:#1d2b46;overflow:hidden"><i id="offB" style="display:block;height:100%;width:0;background:#4cc9f0"></i></div>';
@@ -4029,7 +4039,7 @@ function init(){
   setInterval(save,5000);
   cloudInit(hadLocal?(S.saved||0):0);codeInit();
   S.pwr=S.pwr||{s:10,d:0,eff:1};
-  const off=Math.min((Date.now()-S.saved)/1000,8*3600);
+  const off=Math.min((Date.now()-S.saved)/1000,2*3600);
   const go=()=>{last=performance.now();updateUI();requestAnimationFrame(frame)};
   if(off>30&&S.bld.length>1)offline(off,go);else go();
 }
