@@ -218,6 +218,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .top,.menu,.mini,.side,.bbar,.speed,.modal,.stage,.toasts,.hint{zoom:var(--z,1)}
 .stage{position:absolute;inset:0;z-index:12;display:grid;grid-template-rows:auto minmax(0,1fr);background:#050810}
 .sthead{display:flex;align-items:center;gap:8px;padding:6px var(--sr) 6px var(--sl);border-bottom:1px solid var(--line);background:var(--panel)}
+.sthead .ib{width:32px;height:32px;border-radius:10px;flex:none}.sthead .ib svg.i{width:17px;height:17px}.sthead #stBack{flex:none}
 .sthead h2{margin:0;font:700 15px var(--f-display);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s .stchip{font-size:11.5px;padding:3px 7px}
 .s .sthead h2{font-size:13px}
@@ -294,7 +295,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
     <div class="sthead">
       <h2 id="stTitle">Raumstation Aurora</h2>
       <span class="stchip" id="stMoney"></span><span class="stchip" id="stRp"></span><span class="stchip" id="stPow"></span>
-      <button type="button" class="btn sm" id="stBack">Zur Erde</button>
+      <button type="button" class="btn sm" id="stBack">Zur Erde</button><button type="button" class="glass ib" data-open="lager" aria-label="Lager" title="Lager"><svg class="i"><use href="#i-box"/></svg></button><button type="button" class="glass ib" data-open="for" aria-label="Freischaltungen" title="Freischaltungen"><svg class="i"><use href="#i-flask"/></svg></button><button type="button" class="glass ib" data-open="travel" aria-label="Reisekarte" title="Reisekarte"><svg class="i"><use href="#i-globe"/></svg></button><button type="button" class="glass ib" data-open="rez" aria-label="Rezeptbuch" title="Rezeptbuch"><svg class="i"><use href="#i-book"/></svg></button><button type="button" class="glass ib" data-open="board" aria-label="Bestenliste" title="Bestenliste"><svg class="i"><use href="#i-cup"/></svg></button><button type="button" class="glass ib" data-open="set" aria-label="Einstellungen" title="Einstellungen"><svg class="i"><use href="#i-gear"/></svg></button>
     </div>
     <div class="stmain"><canvas id="stc" aria-label="Die Raumstation mit ihren Modulen"></canvas><div class="stpanel" id="stpanel"></div></div>
   </div>
@@ -366,7 +367,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
           <div id="codeBox" hidden><p class="sh">Dein Spielercode</p><p class="note">Der Code ist wie ein Passwort für deinen Spielstand und deinen Bestenlisten-Namen. Schreib ihn dir auf und gib ihn niemandem. Auf einem neuen Handy gibst du ihn hier ein, dann ist alles wieder da.</p><p class="num" id="codeShow" style="letter-spacing:.06em;user-select:all"></p><div class="setrow"><input id="codeIn" placeholder="Anderen Code eingeben" autocomplete="off" style="flex:1;min-width:150px;min-height:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:13px"><button type="button" class="btn sm" id="codeBtn">Code übernehmen</button></div><p class="note" id="codeMsg"></p></div>
           <p class="note">Kopieren: Auf der Karte einen Finger gedrückt halten und über den Bereich ziehen, dann loslassen. Alle Gebäude und Bänder darin lassen sich woanders einfügen und drehen.</p>
           <p class="sh">Größe der Oberfläche</p><div class="seg" id="uiz"></div>
-          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Deine Fabrik arbeitet auch weiter, wenn du nicht spielst, bis zu 2 Stunden lang.</p><p class="note" id="verInfo">Version 49 (Mond, Fracht, 2 Std. offline)</p>
+          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Deine Fabrik arbeitet auch weiter, wenn du nicht spielst, bis zu 2 Stunden lang.</p><p class="note" id="verInfo">Version 50 (Mond-Strom, Reisekarte, Stationsknöpfe)</p>
         </section>
       </div>
     </div>
@@ -715,7 +716,7 @@ const outItem=r=>r&&r.out?Object.keys(r.out)[0]||null:null;
 function recOf(b){if(b.type==='mine')return MREC[b.res];const d=BD[b.type];return d.rec?(d.rec[b.ri||0]||d.rec[0]):null}
 const MPW={uran:4,oel:3,wasser:2,caterium:3,bauxit:3,helium3:4,titan:3,seltene:3},MCOST={uran:600,oel:200,wasser:300,caterium:250,bauxit:200,schwefel:150,quarz:120,mondgestein:100,eis:150,titan:250,helium3:600,seltene:350};
 function pwOf(b){if(b.type==='mine')return MPW[b.res]||2;return BD[b.type].pw||0}
-function genOf(b){const d=BD[b.type];if(WORLD==='mond'&&b.type==='basis')return 0;return b.type==='solarpark'?solarMW():d.gen||0}
+function genOf(b){const d=BD[b.type];return b.type==='solarpark'?solarMW():d.gen||0}
 function spd(b){const d=BD[b.type];if(b.type==='mine')return(b.pur||1)*mineMult();if(d.kind==='plant')return 1;return machMult()}
 function costOf(type,res){if(type==='mine')return{m:MCOST[res]||80};return BD[type].cost}
 function nameOf(b){return b.type==='mine'?MNAME[b.res]:BD[b.type].n}
@@ -3620,6 +3621,7 @@ const sstars=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math
 function slotOpen(k){return k==='erde'||(k==='mond'&&moonReady())||(k==='station'&&S.station)||(k==='guertel'&&!!(S.st&&S.st.rk.asteroid))}
 function slotXY(i){return{x:(i+.5)*sw/SLOTS.length,y:sh*.44}}
 function drawSolar(t){
+  {const cw=cvS.parentElement.clientWidth;if(cw&&cw!==sw)fitSolar()}
   const c=cs;c.clearRect(0,0,sw,sh);
   const g=c.createLinearGradient(0,0,sw,0);g.addColorStop(0,'#1a0f0a');g.addColorStop(.2,'#0a1226');g.addColorStop(1,'#060912');c.fillStyle=g;c.fillRect(0,0,sw,sh);
   for(const s of sstars){c.fillStyle='rgba(220,230,255,'+(.15+.3*Math.sin(t*s.s+s.p)).toFixed(2)+')';c.fillRect(s.x*sw,s.y*sh,s.r,s.r)}
@@ -3648,7 +3650,7 @@ function drawSolar(t){
   });
 }
 cvS.addEventListener('click',e=>{
-  const r=cvS.getBoundingClientRect(),x=e.clientX-r.left,sl=SLOTS[Math.floor(x/(sw/SLOTS.length))];if(!sl)return;
+  const r=cvS.getBoundingClientRect(),x=e.clientX-r.left,sl=SLOTS[Math.floor(x/r.width*SLOTS.length)];if(!sl)return;
   if(sl.k==='erde'||sl.k==='station'||sl.k==='mond'||sl.k==='guertel'){if(slotOpen(sl.k)){goLoc(sl.k);closeModal()}else toast(sl.k==='station'?'Die Raumstation musst du erst bauen (Rakete oben rechts).':sl.k==='mond'?'Die Mondbasis musst du erst bauen: Mondrakete im Hangar der Raumstation zusammenbauen und starten.':'Dafür brauchst du die Asteroidenrakete aus dem Hangar der Station.')}
   else if(sl.k==='sonne')toast('Die Sonne ist das Kraftwerk der Zukunft.');
   else toast('Dieser Ort ist noch nicht freigeschaltet.');
