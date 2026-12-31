@@ -367,7 +367,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
           <div id="codeBox" hidden><p class="sh">Dein Spielercode</p><p class="note">Der Code ist wie ein Passwort für deinen Spielstand und deinen Bestenlisten-Namen. Schreib ihn dir auf und gib ihn niemandem. Auf einem neuen Handy gibst du ihn hier ein, dann ist alles wieder da.</p><p class="num" id="codeShow" style="letter-spacing:.06em;user-select:all"></p><div class="setrow"><input id="codeIn" placeholder="Anderen Code eingeben" autocomplete="off" style="flex:1;min-width:150px;min-height:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:13px"><button type="button" class="btn sm" id="codeBtn">Code übernehmen</button></div><p class="note" id="codeMsg"></p></div>
           <p class="note">Kopieren: Auf der Karte einen Finger gedrückt halten und über den Bereich ziehen, dann loslassen. Alle Gebäude und Bänder darin lassen sich woanders einfügen und drehen.</p>
           <p class="sh">Größe der Oberfläche</p><div class="seg" id="uiz"></div>
-          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Wenn du die App schließt, steht alles still. Es geht genau dort weiter, wo du aufgehört hast.</p><p class="note" id="verInfo">Version 52 (Satelliten-Scan, Aliens entdecken)</p>
+          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Wenn du die App schließt, steht alles still. Es geht genau dort weiter, wo du aufgehört hast.</p><p class="note" id="verInfo">Version 53 (Gürtel-Flug wieder offen)</p>
         </section>
       </div>
     </div>
@@ -3785,7 +3785,7 @@ function drawMap(t){
 /* Reisekarte */
 const SLOTS=[{k:'sonne',n:'Sonne'},{k:'erde',n:'Erde'},{k:'station',n:'Station'},{k:'mond',n:'Mond'},{k:'guertel',n:'Gürtel'},{k:'mars',n:'Mars'}];
 const sstars=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.1+.3,p:Math.random()*6.28,s:.5+Math.random()*1.4}));
-function slotOpen(k){return k==='erde'||(k==='mond'&&moonReady())||(k==='station'&&S.station)||false}
+function slotOpen(k){return k==='erde'||(k==='mond'&&moonReady())||(k==='station'&&S.station)||(k==='guertel'&&!!(S.st&&S.st.rk.asteroid))}
 function slotXY(i){return{x:(i+.5)*sw/SLOTS.length,y:sh*.44}}
 function drawSolar(t){
   {const cw=cvS.parentElement.clientWidth;if(cw&&cw!==sw)fitSolar()}
@@ -3813,12 +3813,13 @@ function drawSolar(t){
     if(act){c.strokeStyle='#4cc9f0';c.globalAlpha=.6+.3*Math.sin(t*3);c.lineWidth=1.6;c.beginPath();c.arc(p.x,p.y,22,0,7);c.stroke();c.globalAlpha=1}
     c.font='600 '+fs+'px Oxanium,system-ui,sans-serif';c.textAlign='center';c.textBaseline='alphabetic';
     c.fillStyle=act?'#fff':open||i===0?'#b9c4de':'#4b5878';c.fillText(sl.n,p.x,sh*.44+36);
-    if(!open&&i>0){c.font='500 '+(fs-1)+'px Hanken Grotesk,system-ui,sans-serif';c.fillStyle='#3f4c6a';c.fillText(sl.k==='station'?'gesperrt':(sl.k==='mars'&&S.sc&&S.sc.mars)||(sl.k==='guertel'&&S.sc&&S.sc.guertel)?'entdeckt':'bald',p.x,sh*.44+50)}
+    if(!open&&i>0){c.font='500 '+(fs-1)+'px Hanken Grotesk,system-ui,sans-serif';c.fillStyle='#3f4c6a';c.fillText(sl.k==='station'?'gesperrt':(sl.k==='mars'&&S.sc&&S.sc.mars)||(sl.k==='guertel'&&S.sc&&S.sc.guertel&&!open)?'entdeckt':'bald',p.x,sh*.44+50)}
   });
 }
 cvS.addEventListener('click',e=>{
   const r=cvS.getBoundingClientRect(),x=e.clientX-r.left,sl=SLOTS[Math.floor(x/r.width*SLOTS.length)];if(!sl)return;
-  if(sl.k==='guertel'&&S.sc&&S.sc.guertel){toast('Der Asteroidengürtel ist entdeckt. Der Flug dorthin folgt in einem späteren Update.');return}
+  if(sl.k==='guertel'&&S.sc&&S.sc.guertel&&!slotOpen('guertel')){toast('Der Asteroidengürtel ist entdeckt. Dafür brauchst du die Asteroidenrakete aus dem Hangar der Station.');return}
+  if(false){toast('Der Asteroidengürtel ist entdeckt. Der Flug dorthin folgt in einem späteren Update.');return}
   if(sl.k==='erde'||sl.k==='station'||sl.k==='mond'||sl.k==='guertel'){if(slotOpen(sl.k)){goLoc(sl.k);closeModal()}else toast(sl.k==='station'?'Die Raumstation musst du erst bauen (Rakete oben rechts).':sl.k==='mond'?'Die Mondbasis musst du erst bauen: Mondrakete im Hangar der Raumstation zusammenbauen und starten.':'Dafür brauchst du die Asteroidenrakete aus dem Hangar der Station.')}
   else if(sl.k==='sonne')toast('Die Sonne ist das Kraftwerk der Zukunft.');
   else if(sl.k==='mars'&&S.sc&&S.sc.mars)toast('Der Mars ist entdeckt. Der Flug dorthin folgt in einem späteren Update.');
