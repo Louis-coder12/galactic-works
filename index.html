@@ -367,7 +367,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
           <div id="codeBox" hidden><p class="sh">Dein Spielercode</p><p class="note">Der Code ist wie ein Passwort für deinen Spielstand und deinen Bestenlisten-Namen. Schreib ihn dir auf und gib ihn niemandem. Auf einem neuen Handy gibst du ihn hier ein, dann ist alles wieder da.</p><p class="num" id="codeShow" style="letter-spacing:.06em;user-select:all"></p><div class="setrow"><input id="codeIn" placeholder="Anderen Code eingeben" autocomplete="off" style="flex:1;min-width:150px;min-height:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:13px"><button type="button" class="btn sm" id="codeBtn">Code übernehmen</button></div><p class="note" id="codeMsg"></p></div>
           <p class="note">Kopieren: Auf der Karte einen Finger gedrückt halten und über den Bereich ziehen, dann loslassen. Alle Gebäude und Bänder darin lassen sich woanders einfügen und drehen.</p>
           <p class="sh">Größe der Oberfläche</p><div class="seg" id="uiz"></div>
-          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Wenn du die App schließt, steht alles still. Es geht genau dort weiter, wo du aufgehört hast.</p><p class="note" id="verInfo">Version 53 (Gürtel-Flug wieder offen)</p>
+          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Wenn du die App schließt, steht alles still. Es geht genau dort weiter, wo du aufgehört hast.</p><p class="note" id="verInfo">Version 54 (Satellit ohne Asteroidenmetall)</p>
         </section>
       </div>
     </div>
@@ -497,7 +497,7 @@ const BD={
   fusionkw:{n:'Fusionskraftwerk',kind:'plant',w:4,h:4,gen:500,cost:{m:20000,titanbarren:80,glas:100,computer:20},col:'#7cf0e0',cat:'energie',req:'fusion',d:'500 MW. Verbrennt Helium-3 vom Mond.',
     rec:[{k:'p',in:{helium3:1},out:{},t:12}]},
   drohnendock:{n:'Drohnen-Dock',kind:'dock',w:3,h:3,pw:6,cost:{m:4000,computer:5,eisenplatte:30},col:'#ffb347',cat:'abbau',req:'drohnen',d:'Schickt 3 Roboter-Drohnen: Sie fahren zur Einschlagstelle, laden Asteroidenerz und bringen es zum nächsten Pufferlager oder Lager (bis 40 Felder entfernt). Nur auf dem Mond.'},
-  satellit:{n:'Mondsatellit',kind:'sat',w:2,h:2,pw:3,cost:{m:15000,computer:10,titanbarren:20,asteroidenmetall:15,solarmodul:10},col:'#9cd0ff',cat:'abbau',req:'satellit',d:'Nur einer, nur auf dem Mond. Tippe ihn an und scanne den Weltraum: Dort findest du Neues. Aber nicht alles ist freundlich.'},
+  satellit:{n:'Mondsatellit',kind:'sat',w:2,h:2,pw:3,cost:{m:15000,computer:10,titanbarren:20,solarmodul:10},col:'#9cd0ff',cat:'abbau',req:'satellit',d:'Nur einer, nur auf dem Mond. Tippe ihn an und scanne den Weltraum: Dort findest du Neues. Aber nicht alles ist freundlich.'},
   abwehrturm:{n:'Abwehrturm',kind:'def',w:2,h:2,pw:8,cost:{m:6000,titanbarren:15,asteroidenmetall:10,computer:4},col:'#ff5c7a',cat:'verteidigung',req:'abwehr',d:'Schießt auf Aliens in 16 Feldern Reichweite. Braucht Strom, solange er feuert. Je mehr Türme, desto besser.'},
   startplatz:{n:'Startrampe',kind:'pad',w:4,h:4,pw:0,cost:{m:500},col:'#ff8a5c',cat:'logistik',req:'raket',d:'Baustelle in 4 Abschnitten (Material im Lager sammeln und einzahlen). Danach werden hier die Raketen für die Raumstation gebaut und gestartet.'},
   verteiler:{n:'Verteiler',kind:'split',w:1,h:1,pw:0,cost:{m:40},col:'#9fb0d4',cat:'logistik',req:'verteiler',d:'Seiten einstellbar: Eingang, Ausgang oder aus.'},
