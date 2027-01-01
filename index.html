@@ -367,7 +367,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
           <div id="codeBox" hidden><p class="sh">Dein Spielercode</p><p class="note">Der Code ist wie ein Passwort für deinen Spielstand und deinen Bestenlisten-Namen. Schreib ihn dir auf und gib ihn niemandem. Auf einem neuen Handy gibst du ihn hier ein, dann ist alles wieder da.</p><p class="num" id="codeShow" style="letter-spacing:.06em;user-select:all"></p><div class="setrow"><input id="codeIn" placeholder="Anderen Code eingeben" autocomplete="off" style="flex:1;min-width:150px;min-height:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:13px"><button type="button" class="btn sm" id="codeBtn">Code übernehmen</button></div><p class="note" id="codeMsg"></p></div>
           <p class="note">Kopieren: Auf der Karte einen Finger gedrückt halten und über den Bereich ziehen, dann loslassen. Alle Gebäude und Bänder darin lassen sich woanders einfügen und drehen.</p>
           <p class="sh">Größe der Oberfläche</p><div class="seg" id="uiz"></div>
-          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Wenn du die App schließt, steht alles still. Es geht genau dort weiter, wo du aufgehört hast.</p><p class="note" id="verInfo">Version 55 (Satellitenschüssel, Asteroiden-Einschlag)</p>
+          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Wenn du die App schließt, steht alles still. Es geht genau dort weiter, wo du aufgehört hast.</p><p class="note" id="verInfo">Version 56 (Einschlagstelle wählen, Drohnen-Hangar, neue Optik)</p>
         </section>
       </div>
     </div>
@@ -496,7 +496,7 @@ const BD={
     rec:[{k:'p',in:{uran:1},out:{},t:10}]},
   fusionkw:{n:'Fusionskraftwerk',kind:'plant',w:4,h:4,gen:500,cost:{m:20000,titanbarren:80,glas:100,computer:20},col:'#7cf0e0',cat:'energie',req:'fusion',d:'500 MW. Verbrennt Helium-3 vom Mond.',
     rec:[{k:'p',in:{helium3:1},out:{},t:12}]},
-  drohnendock:{n:'Drohnen-Dock',kind:'dock',w:3,h:3,pw:6,cost:{m:4000,computer:5,eisenplatte:30},col:'#ffb347',cat:'abbau',req:'drohnen',d:'Schickt 3 Roboter-Drohnen: Sie fahren zur Einschlagstelle, laden Asteroidenerz und bringen es zum nächsten Pufferlager oder Lager (bis 40 Felder entfernt). Nur auf dem Mond.'},
+  drohnendock:{n:'Drohnen-Hangar',kind:'buf',drone:1,w:3,h:3,pw:6,cost:{m:4000,computer:5,eisenplatte:30},col:'#ffb347',cat:'abbau',req:'drohnen',d:'Lagerhalle mit 3 Roboter-Drohnen. Sie fahren zur Einschlagstelle, laden Asteroidenerz und bringen es in den Hangar. Ausgang für Bänder rechts, Drohnentor unten (drehbar). Die Einschlagstelle muss höchstens 40 Felder entfernt sein. Nur auf dem Mond.'},
   satellit:{n:'Satellitenschüssel',kind:'sat',w:4,h:4,pw:3,cost:{m:5000},col:'#9cd0ff',cat:'abbau',req:'satellit',d:'Nur eine, nur auf dem Mond. Baustelle in 5 Abschnitten (Material im Lager sammeln und einzahlen). Danach scannst du damit den Weltraum: Du findest Asteroiden und neue Planeten. Mit Verbesserungen schaut sie weiter hinaus.'},
   abwehrturm:{n:'Abwehrturm',kind:'def',w:2,h:2,pw:8,cost:{m:6000,titanbarren:15,asteroidenmetall:10,computer:4},col:'#ff5c7a',cat:'verteidigung',req:'abwehr',d:'Schießt auf Aliens in 16 Feldern Reichweite. Braucht Strom, solange er feuert. Je mehr Türme, desto besser.'},
   startplatz:{n:'Startrampe',kind:'pad',w:4,h:4,pw:0,cost:{m:500},col:'#ff8a5c',cat:'logistik',req:'raket',d:'Baustelle in 4 Abschnitten (Material im Lager sammeln und einzahlen). Danach werden hier die Raketen für die Raumstation gebaut und gestartet.'},
@@ -775,8 +775,9 @@ function useWorld(k){
   WORLD=k;TER0=null;TCAN=null;
 }
 function addImpact(im){
-  const q=IMP_SPOTS[im.sp],c=HQ.c+q[0],r=HQ.r+q[1];
-  const dep={id:900+im.sp,res:'asteroidenerz',pur:1,z:'A',cells:[],c,r,w:4,h:4,imp:im};
+  if(im.c===undefined){const q=IMP_SPOTS[im.sp||0];im.c=HQ.c+q[0];im.r=HQ.r+q[1]}
+  const c=im.c,r=im.r;
+  const dep={id:900+((S.imp||[]).indexOf(im)+1||1),res:'asteroidenerz',pur:1,z:'A',cells:[],c,r,w:4,h:4,imp:im};
   for(let y=0;y<4;y++)for(let x=0;x<4;x++){const i=ci(r+y,c+x);dep.cells.push(i);DEPOF[i]=dep;TER[i]=0}
   DEPS.push(dep);TER0=null;TCAN=null;return dep;
 }
@@ -1020,22 +1021,27 @@ function dockTarget(cx,cy){let best=null,bd=1e9,fb=null,fd=1e9;
   return best||fb}
 function droneStep(b,dt,eff){
   const d=BD[b.type],cx=colOf(b.cell)+d.w/2,cy=rowOf(b.cell)+d.h/2;
-  const site=dockSite(cx,cy),tg=site?dockTarget(cx,cy):null;
-  if(!site||!tg){b.run=false;b.why=site?'target':'site';return}
-  b.run=true;b.why='';b.sx=site.x;b.sy=site.y;b.tx=tg.x;b.ty=tg.y;
+  if(!b.st)b.st={};
+  const site=dockSite(cx,cy);
+  if(!site){b.run=false;b.why='site';return}
+  const full=room(b,'asteroidenerz')<=0;
+  b.run=!full;b.why=full?'full':'';
+  const dv=[[0,-1],[1,0],[0,1],[-1,0]][(2+(b.rot||0))%4];
+  b.sx=site.x;b.sy=site.y;b.tx=cx+dv[0]*(d.w/2+.2);b.ty=cy+dv[1]*(d.h/2+.2);
   if(!b.dr)b.dr=[0,1,2].map(k=>({ph:0,t:-k*3,u:0}));
-  const e=dt*Math.max(.05,Math.min(1,eff)),L1=Math.max(1,Math.hypot(site.x-cx,site.y-cy)),L2=Math.max(1,Math.hypot(tg.x-site.x,tg.y-site.y));
+  const e=dt*Math.max(.05,Math.min(1,eff)),L=Math.max(1,Math.hypot(site.x-b.tx,site.y-b.ty));
   for(const dr of b.dr){
+    if(full&&dr.ph===0){dr.u=0;continue}
     dr.t+=e;
-    if(dr.ph===0){if(dr.t>=0){dr.u=Math.min(1,dr.t*DRONE_V/L1);if(dr.u>=1){dr.ph=1;dr.t=0}}}
+    if(dr.ph===0){if(dr.t>=0){dr.u=Math.min(1,dr.t*DRONE_V/L);if(dr.u>=1){dr.ph=1;dr.t=0}}}
     else if(dr.ph===1){dr.u=1;if(dr.t>=3){dr.ph=2;dr.t=0}}
-    else if(dr.ph===2){dr.u=Math.min(1,dr.t*DRONE_V/L2);if(dr.u>=1){dr.ph=3;dr.t=0}}
-    else if(dr.t>=1){
-      const t=tg.b,k=BD[t.type].kind;let n=DRONE_LOAD;
-      const dp=site.dep;if(dp&&dp.imp)n=Math.min(n,Math.ceil(dp.imp.amt));
-      if(k==='buf')n=Math.min(n,room(t,'asteroidenerz'));
-      if(n<=0){dr.t=1;continue}
-      if(k==='buf'){t.st=t.st||{};t.st.asteroidenerz=(t.st.asteroidenerz||0)+n}else S.stock.asteroidenerz=Math.min(99999,(S.stock.asteroidenerz||0)+n);
+    else if(dr.ph===2){dr.u=Math.min(1,dr.t*DRONE_V/L);if(dr.u>=1){dr.ph=3;dr.t=0}}
+    else if(dr.t>=.8){
+      let n=DRONE_LOAD;const dp=site.dep;
+      if(dp&&dp.imp)n=Math.min(n,Math.ceil(dp.imp.amt));
+      n=Math.min(n,room(b,'asteroidenerz'));
+      if(n<=0){dr.t=.8;continue}
+      b.st.asteroidenerz=(b.st.asteroidenerz||0)+n;
       if(dp&&dp.imp){dp.imp.amt-=n;if(dp.imp.amt<=0){removeImpactDep(dp);if(typeof toast==='function')toast('Ein Asteroid ist vollständig abgebaut.')}}
       dr.ph=0;dr.t=0;dr.u=0}
   }
@@ -1130,12 +1136,24 @@ function scTick(dt){
 }
 function impactFree(sp){const q=IMP_SPOTS[sp],c0=HQ.c+q[0],r0=HQ.r+q[1];for(let y=-1;y<5;y++)for(let x=-1;x<5;x++){const i=ci(r0+y,c0+x);if(BAT[i]||S.belts[i]||S.rails[i])return false}return true}
 function impactSpot(){const used=new Set((S.imp||[]).map(x=>x.sp));for(let sp=0;sp<IMP_SPOTS.length;sp++)if(!used.has(sp)&&impactFree(sp))return sp;return -1}
-function scThrow(id){
+function impValid(tl){
+  if(tl==null||tl<0)return'Tippe auf die Karte, wo der Asteroid einschlagen soll.';
+  const c0=colOf(tl),r0=rowOf(tl);if(c0+4>COLS||r0+4>ROWS)return'Außerhalb der Karte.';
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+    const i=cellAt(c0+x,r0+y),z=zoneOfCell(i);
+    if(!z||!S.zones[z.id])return'Hier ist kein Gebiet von dir.';
+    if(BAT[i]||S.belts[i]||S.rails[i])return'Hier steht schon etwas.';
+    if(TER[i]!==0)return'Hier ist ein Krater oder Berg im Weg.';
+    if(DEPOF[i])return'Hier liegt schon ein Vorkommen.';
+  }
+  return'';
+}
+function scThrow(id,tl){
   scInit();const sc=S.sc;if(sc.thr[id])return'Dieser Asteroid ist schon eingeschlagen.';
-  if(impactSpot()<0)return'Auf dem Mond ist kein freier Einschlagplatz. Baue die Asteroiden ab oder räume Fläche frei.';
+  const err=impValid(tl);if(err)return err;
   const fuel=20,have=(S.stock.treibstoff||0)+(S.stock.mondtreibstoff||0);if(have<fuel)return'Zum Umlenken brauchst du '+fuel+' Treibstoff im Lager.';
   let need=fuel;for(const k of ['treibstoff','mondtreibstoff']){const t=Math.min(need,S.stock[k]||0);S.stock[k]=(S.stock[k]||0)-t;need-=t}
-  sc.thr[id]=1;const sp=impactSpot();if(!S.imp)S.imp=[];const im={sp,amt:3000};S.imp.push(im);const dep=addImpact(im);
+  sc.thr[id]=1;if(!S.imp)S.imp=[];const im={c:colOf(tl),r:rowOf(tl),amt:3000};S.imp.push(im);const dep=addImpact(im);
   const cx=dep.c+2,cy=dep.r+2;for(let k=0;k<4;k++)FX.push({x:cx+(k%2?1.6:-1.6),y:cy+(k>1?1.3:-1.3),b:Date.now()+k*260,d:900,r:38,big:true,s:k});
   if(typeof focusOn==='function')focusOn(cx,cy);
   return'';
@@ -1154,7 +1172,7 @@ function step(dt){
   S.pwr={s:supply,d:demand,eff};
   for(const b of S.bld){const d=BD[b.type];
     if(d.kind==='mine'||d.kind==='fab'||d.kind==='lab')advance(b,dt,eff);
-    else if(d.kind==='dock')droneStep(b,dt,eff);else if(d.kind==='sat')b.run=padDone(b)}
+    else if(d.drone)droneStep(b,dt,eff);else if(d.kind==='sat')b.run=padDone(b)}
   alienStep(dt,eff);scTick(dt);
   const E=NET.edges,n=E.length;S.tick++;CLK+=dt;
   const lc=lineCap(),SP=.5,mv=(lc>8?BELT_V*2:BELT_V)*dt;
@@ -2245,11 +2263,11 @@ function panelSel(box){
       else if(k==='market'){txt='Verkauft alles, was ankommt.';cls+='ok'}
       else if(k==='split'){txt='Verteilt ankommende Items auf die Bänder, die wegführen.';cls+='ok'}
       else if(k==='sort'){txt='Sortiert nach den Filtern der Ausgänge.';cls+='ok'}
+      else if(BD[bb.type].drone&&!bb.run){txt=bb.why==='full'?'Der Hangar ist voll. Schließe ein Band am Ausgang (rechts) an.':'Keine Einschlagstelle in 40 Feldern Reichweite. Lenke mit dem Satelliten einen Asteroiden auf den Mond oder baue den Hangar näher an die Asteroiden.';cls+='in'}
+      else if(BD[bb.type].drone){const st=bb.st||{};txt='3 Drohnen holen Asteroidenerz. Im Hangar: '+fmt(st.asteroidenerz||0)+'. Das Erz kommt rechts heraus.'+(S.pwr&&S.pwr.eff<.99?' (Strom knapp: '+Math.round(S.pwr.eff*100)+' %)':'');cls+='ok'}
       else if(k==='buf'){const st=bb.st||{},n=sumC(st),top=Object.keys(st).sort((a,b2)=>st[b2]-st[a]).slice(0,4).map(x=>fmt(st[x])+' '+(ITEMS[x]?ITEMS[x].n:x)).join(', ');txt='Pufferlager: '+fmt(n)+' / '+BUFCAP+' Items'+(top?' ('+top+')':'')+'.';cls+='ok'}
       else if(k==='stl'||k==='stu'){const tr=S.trains.find(x=>x.st==='dock'&&x.stn===bb.id);txt=(k==='stl'?'Ladestation. ':'Entladestation. ')+(tr?'Zug #'+tr.id+' ist hier: '+tr.msg:'Kein Zug am Bahnsteig.');cls+='ok'}
       else if(BD[bb.type].gen!==undefined&&!rr){txt='Liefert '+genOf(bb)+' MW.';cls+='ok'}
-      else if(k==='dock'&&!bb.run){txt=bb.why==='target'?'Kein Pufferlager oder Lager in 40 Feldern Reichweite. Baue eins in die Nähe.':'Keine Einschlagstelle in 40 Feldern Reichweite. Baue das Dock näher an die Asteroiden.';cls+='in'}
-      else if(k==='dock'){txt='3 Drohnen holen Asteroidenerz und bringen es zum nächsten Pufferlager.'+(S.pwr&&S.pwr.eff<.99?' (Strom knapp: '+Math.round(S.pwr.eff*100)+' %)':'');cls+='ok'}
       else if(k==='sat'){txt='Satellitenschüssel aktiv (Stufe '+((S.sc&&S.sc.lv)||1)+'). Tippe auf „Weltraum scannen“.';cls+='ok'}
       else if(k==='def'){txt=bb.run?'Feuert auf Aliens!':'Bereit. Reichweite 16 Felder.';cls+='ok'}
       else if(bb.run){if(S.pwr&&S.pwr.eff<.99&&k!=='plant'){txt='Zu wenig Strom, läuft mit '+Math.round(S.pwr.eff*100)+' %.';cls+='pow'}else{txt='Läuft.';cls+='ok'}}
@@ -2875,6 +2893,7 @@ function finishDraw(wasTap){
 function mapTap(px,py){
   if(S.loc!=='erde'&&S.loc!=='mond')return;
   const i=toCell(px,py);if(i<0)return;
+  if(impPick){impPickTap(i);return}
   const zr=zoneOfCell(i);
   if(mode==='build'){
     if(!placing)return;
@@ -2933,16 +2952,81 @@ function stGly(c,b,t,load){
   c.restore();
 }
 const GLY={
-  drohnendock(c,b,t){c.fillStyle='#1d2636';c.beginPath();c.arc(0,0,21,0,7);c.fill();c.strokeStyle='#ffb347';c.lineWidth=2.5;c.stroke();c.fillStyle='#ffb347';for(let k=0;k<3;k++){const a=k*2.094+.5;c.fillRect(Math.cos(a)*11-4,Math.sin(a)*11-3,8,6)}c.fillStyle=b.run?'#5be0a0':'#f4c95d';c.beginPath();c.arc(0,0,3.5,0,7);c.fill()},
-  satellit(c,b,t){const n=b.stg===undefined||b.stg>=5?5:b.stg;
-    c.fillStyle='#1c2638';c.beginPath();c.arc(0,8,22,0,7);c.fill();
-    if(n>=1){c.fillStyle='#3a4a66';c.beginPath();c.ellipse(0,14,24,10,0,0,7);c.fill()}
-    if(n>=2){c.fillStyle='#8b93a3';c.fillRect(-3,-8,6,24)}
-    if(n>=3){c.save();c.translate(0,-8);c.rotate(-.5+(n>=5?Math.sin(t*.6)*.25:0));c.fillStyle='#cfd8ea';c.beginPath();c.ellipse(0,0,23,9.5,0,0,7);c.fill();c.fillStyle='#9cd0ff';c.beginPath();c.ellipse(0,1.5,18,6,0,0,7);c.fill();c.restore()}
-    if(n>=4){c.fillStyle='#4a78d8';c.fillRect(-27,10,12,8);c.fillRect(15,10,12,8)}
-    if(n>=5){c.fillStyle='#ff5c7a';c.beginPath();c.arc(0,-20,2.2+Math.sin(t*5)*.8,0,7);c.fill()}},
+  drohnendock(c,b,t){
+    c.rotate((b.rot||0)*Math.PI/2);
+    const run=!!b.run;
+    // Fundamentplatte
+    let g=c.createLinearGradient(0,-26,0,26);g.addColorStop(0,'#2a3242');g.addColorStop(1,'#171d29');c.fillStyle=g;rr(c,-26,-26,52,52,5);c.fill();
+    c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=.8;for(let k=-20;k<=20;k+=10){c.beginPath();c.moveTo(k,-25);c.lineTo(k,25);c.stroke()}
+    // Vorplatz unten mit Warnstreifen
+    c.fillStyle='#10141c';c.fillRect(-14,12,28,13);
+    c.save();c.beginPath();c.rect(-14,22,28,3.2);c.clip();for(let k=-16;k<16;k+=5){c.fillStyle=(k/5)%2===0?'#ffb347':'#1a1a1a';c.beginPath();c.moveTo(k,26);c.lineTo(k+3,22);c.lineTo(k+8,22);c.lineTo(k+5,26);c.fill()}c.restore();
+    // Halle: Tonnendach
+    g=c.createLinearGradient(-23,0,23,0);g.addColorStop(0,'#4a566c');g.addColorStop(.35,'#b3bfd3');g.addColorStop(.5,'#d3dcea');g.addColorStop(.7,'#8e9bb2');g.addColorStop(1,'#46516a');
+    c.fillStyle=g;rr(c,-23,-22,46,37,4);c.fill();c.strokeStyle='#1a2233';c.lineWidth=1.2;c.stroke();
+    c.strokeStyle='rgba(30,40,60,.55)';c.lineWidth=.9;for(let y=-19;y<14;y+=4){c.beginPath();c.moveTo(-22,y);c.lineTo(22,y);c.stroke()}
+    // Tor
+    g=c.createLinearGradient(0,8,0,15);g.addColorStop(0,'#05070c');g.addColorStop(1,run?'#3d2b12':'#101624');c.fillStyle=g;rr(c,-11,8,22,7,2);c.fill();
+    c.strokeStyle='#ffb347';c.lineWidth=1.4;rr(c,-11,8,22,7,2);c.stroke();
+    // Belüftung und Technik auf dem Dach
+    c.fillStyle='#2b354a';for(let k=0;k<3;k++)c.fillRect(-16+k*7,-16,5,5);
+    c.fillStyle='#10141c';for(let k=0;k<3;k++)c.fillRect(-15+k*7,-15,3,3);
+    // Ausgang rechts (Förderschacht)
+    g=c.createLinearGradient(20,0,27,0);g.addColorStop(0,'#59667e');g.addColorStop(1,'#2a3244');c.fillStyle=g;rr(c,20,-5,7,10,2);c.fill();c.strokeStyle='#1a2233';c.lineWidth=1;c.stroke();
+    c.fillStyle=run?'#7cf0b0':'#f4c95d';c.beginPath();c.moveTo(22,-2.5);c.lineTo(26,0);c.lineTo(22,2.5);c.closePath();c.fill();
+    // Antenne und Signalleuchte
+    c.strokeStyle='#8b93a3';c.lineWidth=1.3;c.beginPath();c.moveTo(-18,-19);c.lineTo(-18,-12);c.stroke();
+    c.fillStyle=(Math.sin(t*4)>0&&run)?'#ff5c5c':'#5a2a2a';c.beginPath();c.arc(-18,-19,2,0,7);c.fill();
+    c.fillStyle=run?'#7cf0b0':'#f4c95d';c.beginPath();c.arc(17,-18,2.2,0,7);c.fill();
+    // Schriftzug
+    c.fillStyle='rgba(20,28,44,.7)';c.font='700 7px Oxanium,sans-serif';c.textAlign='center';c.fillText('DRONES',0,3);c.textAlign='left'},
+  satellit(c,b,t){const n=b.stg===undefined||b.stg>=5?5:b.stg;let g;
+    // Betonplatte
+    g=c.createLinearGradient(0,-26,0,26);g.addColorStop(0,'#3b4456');g.addColorStop(1,'#1f2533');c.fillStyle=g;rr(c,-26,-26,52,52,5);c.fill();
+    c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=.8;c.strokeRect(-23,-23,46,46);
+    if(n>=1){c.fillStyle='#2c3446';c.beginPath();c.arc(-4,4,20,0,7);c.fill();c.strokeStyle='#ffb347';c.lineWidth=1.4;c.setLineDash([3,3]);c.beginPath();c.arc(-4,4,20,0,7);c.stroke();c.setLineDash([])}
+    if(n>=2){g=c.createLinearGradient(-9,0,3,0);g.addColorStop(0,'#5a6680');g.addColorStop(.5,'#c2ccde');g.addColorStop(1,'#5a6680');c.fillStyle=g;rr(c,-8,-2,8,16,2);c.fill();c.strokeStyle='#1a2233';c.lineWidth=1;c.stroke()}
+    if(n>=3){
+      const sw=n>=5?Math.sin(t*.5)*.18:0;
+      c.save();c.translate(-3,-4);c.scale(.82,.82);c.rotate(-.55+sw);
+      // Schüssel
+      g=c.createRadialGradient(-3,-2,2,0,0,22);g.addColorStop(0,'#ffffff');g.addColorStop(.55,'#cdd8ea');g.addColorStop(1,'#6e7c96');c.fillStyle=g;c.beginPath();c.ellipse(0,0,23,13,0,0,7);c.fill();
+      c.strokeStyle='#1a2233';c.lineWidth=1.3;c.stroke();
+      c.strokeStyle='rgba(60,75,105,.55)';c.lineWidth=.8;for(let k=0;k<8;k++){const a=k*Math.PI/4;c.beginPath();c.moveTo(0,0);c.lineTo(Math.cos(a)*22.5,Math.sin(a)*12.5);c.stroke()}
+      c.beginPath();c.ellipse(0,0,13,7.5,0,0,7);c.stroke();
+      // Tragarme zum Empfänger
+      c.strokeStyle='#39445a';c.lineWidth=1.6;for(const a of [2.2,3.5,5.4]){c.beginPath();c.moveTo(Math.cos(a)*20,Math.sin(a)*11);c.lineTo(11,-10);c.stroke()}
+      c.fillStyle='#ff5c7a';c.beginPath();c.arc(11,-10,2.6,0,7);c.fill();
+      c.restore();
+    }
+    if(n>=4){ // Solarfeld und Technikcontainer
+      for(let k=0;k<3;k++){g=c.createLinearGradient(0,0,0,9);g.addColorStop(0,'#3e6fd0');g.addColorStop(1,'#223f86');c.fillStyle=g;c.fillRect(-23+k*10,17,9,7);c.strokeStyle='#9cb8f0';c.lineWidth=.6;c.strokeRect(-23+k*10,17,9,7)}
+      c.fillStyle='#d5dbe7';rr(c,9,14,14,10,2);c.fill();c.strokeStyle='#1a2233';c.lineWidth=1;c.stroke();c.fillStyle='#3a4a66';c.fillRect(11,16,4,6);c.fillStyle='#7cf0b0';c.fillRect(18,16,3,3)}
+    if(n>=5){c.fillStyle=(Math.sin(t*5)>0)?'#ff5c7a':'#5a2a36';c.beginPath();c.arc(20,-20,2.4,0,7);c.fill();c.strokeStyle='#8b93a3';c.lineWidth=1.2;c.beginPath();c.moveTo(20,-19);c.lineTo(20,-12);c.stroke()}},
   abwehrturm(c,b,t){c.fillStyle='#2a1c26';c.beginPath();c.arc(0,0,22,0,7);c.fill();c.strokeStyle='#ff5c7a';c.lineWidth=2.4;c.stroke();c.strokeStyle='rgba(255,92,122,.35)';c.lineWidth=1;c.beginPath();c.arc(0,0,17,0,7);c.stroke();c.save();c.rotate(b.ang||0);c.fillStyle='#9aa6bd';c.fillRect(2,-6,22,4);c.fillRect(2,2,22,4);c.fillStyle='#e6edf9';c.fillRect(8,-7,10,14);c.fillStyle=b.run?'#ff5c7a':'#6b3a48';c.fillRect(22,-6.5,5,5);c.fillRect(22,1.5,5,5);c.restore();c.fillStyle='#8b93a3';c.beginPath();c.arc(0,0,7,0,7);c.fill();c.fillStyle=b.run?'#ff5c7a':'#4a5368';c.beginPath();c.arc(0,0,3+(b.run?Math.sin(t*14):0),0,7);c.fill()},
-  fusionkw(c,b,t){const on=b.run;c.fillStyle='#1a2a44';c.beginPath();c.arc(0,0,22,0,7);c.fill();c.strokeStyle='#7cf0e0';c.lineWidth=3;c.beginPath();c.ellipse(0,0,16,9,0,0,7);c.stroke();c.beginPath();c.ellipse(0,0,16,9,Math.PI/2,0,7);c.stroke();c.fillStyle=on?'rgba(124,240,224,'+(.55+.3*Math.sin(t*4))+')':'rgba(124,240,224,.2)';c.beginPath();c.arc(0,0,7,0,7);c.fill()},
+  fusionkw(c,b,t){const on=!!b.run;let g;
+    // Fundament
+    g=c.createLinearGradient(0,-26,0,26);g.addColorStop(0,'#2a3448');g.addColorStop(1,'#141a26');c.fillStyle=g;rr(c,-26,-26,52,52,5);c.fill();
+    // Eck-Kondensatorbänke
+    for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const x=sx*19,y=sy*19;
+      g=c.createLinearGradient(x-5,0,x+5,0);g.addColorStop(0,'#566279');g.addColorStop(.5,'#c0cad9');g.addColorStop(1,'#4c5870');c.fillStyle=g;rr(c,x-6,y-6,12,12,2.5);c.fill();c.strokeStyle='#141a26';c.lineWidth=1;c.stroke();
+      c.fillStyle='#10141c';for(let k=0;k<3;k++)c.fillRect(x-4,y-4+k*3.2,8,1.4);
+      c.strokeStyle='#b5651d';c.lineWidth=2;c.beginPath();c.moveTo(x-sx*6,y-sy*6);c.lineTo(x-sx*11.5,y-sy*11.5);c.stroke()}
+    // Torus-Gehäuse
+    c.fillStyle='#0e131d';c.beginPath();c.arc(0,0,17.5,0,7);c.fill();
+    g=c.createRadialGradient(0,0,9,0,0,18);g.addColorStop(0,'#1d2638');g.addColorStop(.5,'#6b7893');g.addColorStop(1,'#222b3e');c.fillStyle=g;c.beginPath();c.arc(0,0,18,0,7);c.arc(0,0,9,0,7,true);c.fill('evenodd');
+    // Magnetspulen
+    for(let k=0;k<12;k++){const a=k*Math.PI/6;c.save();c.rotate(a);c.fillStyle='#b5651d';rr(c,12.2,-2.6,4.8,5.2,1.2);c.fill();c.strokeStyle='#5a3210';c.lineWidth=.7;c.stroke();c.fillStyle='rgba(255,220,160,.5)';c.fillRect(13,-2,1.2,4);c.restore()}
+    // Plasmaring
+    const pa=on?.55+.3*Math.sin(t*4):.12;
+    c.strokeStyle='rgba(124,240,224,'+(pa*.4).toFixed(2)+')';c.lineWidth=7;c.beginPath();c.arc(0,0,11.4,0,7);c.stroke();
+    c.strokeStyle='rgba(190,120,255,'+pa.toFixed(2)+')';c.lineWidth=3.2;c.beginPath();c.arc(0,0,11.4,0,7);c.stroke();
+    c.strokeStyle='rgba(255,255,255,'+(pa*.9).toFixed(2)+')';c.lineWidth=1.2;c.beginPath();c.arc(0,0,11.4,0,7);c.stroke();
+    if(on){for(let k=0;k<3;k++){const a=t*3+k*2.094;c.fillStyle='#fff';c.beginPath();c.arc(Math.cos(a)*11.4,Math.sin(a)*11.4,1.8,0,7);c.fill()}}
+    // Kern
+    g=c.createRadialGradient(0,0,0,0,0,8);g.addColorStop(0,on?'rgba(255,255,255,.95)':'rgba(124,240,224,.3)');g.addColorStop(.5,on?'rgba(124,240,224,.55)':'rgba(124,240,224,.12)');g.addColorStop(1,'rgba(124,240,224,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,8,0,7);c.fill();
+    // Warnstreifen
+    c.save();c.beginPath();c.rect(-26,23,52,3);c.clip();for(let k=-28;k<28;k+=6){c.fillStyle=(k/6)%2===0?'#ffb347':'#1a1a1a';c.beginPath();c.moveTo(k,27);c.lineTo(k+3,23);c.lineTo(k+6,23);c.lineTo(k+3,27);c.fill()}c.restore()},
   puffer(c,b,t){
     const rot=(b.rot||0)*Math.PI/2;c.save();c.rotate(rot);
     const f=Math.min(1,sumC(b.st||{})/BUFCAP);
@@ -3433,31 +3517,58 @@ function stat(b){
   return b.why==='out'?'out':'in';
 }
 const SC={ok:'#5be0a0',in:'#f4c95d',out:'#8fa8ff',pow:'#ff8c8c'};
+function drawDrone(c,x,y,ang,t,o){
+  c.save();c.translate(x,y);
+  if(o.moving){for(let k=1;k<=4;k++){c.globalAlpha=.2/k;c.fillStyle='#bdb8ae';c.beginPath();c.arc(-Math.cos(ang)*k*5.5+Math.sin(t*9+k)*1.6,-Math.sin(ang)*k*5.5+Math.cos(t*7+k)*1.6,2.4+k*1.3,0,7);c.fill()}c.globalAlpha=1}
+  if(o.mining){for(let k=0;k<4;k++){c.globalAlpha=.3;c.fillStyle='#c9a37a';c.beginPath();c.arc(Math.cos(ang)*13+Math.sin(t*6+k*2)*4,Math.sin(ang)*13+Math.cos(t*5+k*2)*4,2+k*.6,0,7);c.fill()}c.globalAlpha=1}
+  c.rotate(ang);
+  c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.ellipse(1.5,2.6,11.5,7,0,0,7);c.fill();
+  // Scheinwerferkegel
+  if(o.lights){const gl=c.createLinearGradient(8,0,26,0);gl.addColorStop(0,'rgba(255,243,170,.28)');gl.addColorStop(1,'rgba(255,243,170,0)');c.fillStyle=gl;c.beginPath();c.moveTo(8,-2);c.lineTo(26,-9);c.lineTo(26,9);c.lineTo(8,2);c.closePath();c.fill()}
+  // Räder
+  const ph=o.moving?t*16:0;
+  for(const sy of [-1,1])for(const wx of [-7,0,7]){const yy=sy*5.6;c.fillStyle='#0e1118';rr(c,wx-3,yy-1.9,6,3.8,1.4);c.fill();
+    c.strokeStyle='#3b4353';c.lineWidth=.7;for(let k=0;k<3;k++){const xx=wx-2.4+((ph+k*2)%6)*.8;c.beginPath();c.moveTo(xx,yy-1.7);c.lineTo(xx,yy+1.7);c.stroke()}}
+  // Rahmen und Aufbau
+  let g=c.createLinearGradient(0,-4.6,0,4.6);g.addColorStop(0,'#ffc56a');g.addColorStop(1,'#cf7d22');c.fillStyle=g;rr(c,-9.5,-4.6,18,9.2,2.6);c.fill();c.strokeStyle='#4a2a08';c.lineWidth=.9;c.stroke();
+  // Ladefläche
+  c.fillStyle='#252a35';rr(c,-8.6,-3.5,9,7,1.4);c.fill();c.strokeStyle='#0d1016';c.lineWidth=.6;c.stroke();
+  if(o.carry){for(const [ox,oy,rad,col] of [[-5.5,-1.2,2.3,'#a8845f'],[-3,1.3,2,'#c9a37a'],[-6,1.6,1.7,'#8a6a4c'],[-2.6,-1.6,1.5,'#dcb98f']]){c.fillStyle=col;c.beginPath();c.arc(ox,oy,rad,0,7);c.fill()}c.fillStyle='rgba(255,255,255,.4)';c.fillRect(-4,-2.4,1.4,1)}
+  // Fahrerkabine
+  g=c.createLinearGradient(0,-3.5,0,3.5);g.addColorStop(0,'#f3f6fb');g.addColorStop(1,'#b7c1d3');c.fillStyle=g;rr(c,1.2,-3.6,6.6,7.2,2);c.fill();c.strokeStyle='#39445a';c.lineWidth=.7;c.stroke();
+  c.fillStyle='#4aa3d8';rr(c,4.8,-2.6,2.2,5.2,.8);c.fill();c.fillStyle='rgba(255,255,255,.55)';c.fillRect(5.2,-2.2,.7,1.8);
+  c.fillStyle='#fff3a0';c.beginPath();c.arc(8.3,-2.7,.9,0,7);c.arc(8.3,2.7,.9,0,7);c.fill();
+  // Antenne
+  c.fillStyle=Math.sin(t*5+x)>0?'#ff5c5c':'#5a2a2a';c.beginPath();c.arc(-8,3.3,.9,0,7);c.fill();
+  // Bohrarm
+  if(o.mining){c.strokeStyle='#8b93a3';c.lineWidth=1.8;c.beginPath();c.moveTo(8,0);c.lineTo(12+Math.sin(t*40)*.6,0);c.stroke();c.fillStyle='#ffd27a';c.beginPath();c.arc(12.8,Math.sin(t*50)*.8,1.5,0,7);c.fill();
+    for(let k=0;k<3;k++){c.fillStyle='rgba(255,210,120,.9)';c.fillRect(13+Math.random()*4,-2+Math.random()*4,1,1)}}
+  c.restore();
+}
 function drawDrones(c,t){
   for(const b of S.bld){
-    if(b.type==='drohnendock'&&b.dr&&b.sx!==undefined){
-      const d=BD[b.type],cx=colOf(b.cell)+d.w/2,cy=rowOf(b.cell)+d.h/2;
-      for(const dr of b.dr){let x,y;
-        if(dr.ph===0){x=cx+(b.sx-cx)*dr.u;y=cy+(b.sy-cy)*dr.u}else if(dr.ph===1){x=b.sx;y=b.sy}else if(dr.ph===2){x=b.sx+(b.tx-b.sx)*dr.u;y=b.sy+(b.ty-b.sy)*dr.u}else{x=b.tx;y=b.ty}
-        const px=x*CS,py=y*CS;
-        c.fillStyle='#ffb347';c.fillRect(px-6,py-4,12,8);c.fillStyle='#101826';c.fillRect(px-7,py-5,4,3);c.fillRect(px+3,py-5,4,3);c.fillRect(px-7,py+2,4,3);c.fillRect(px+3,py+2,4,3);
-        if(dr.ph===2||dr.ph===3){c.fillStyle='#c9a37a';c.beginPath();c.arc(px,py-1,3,0,7);c.fill()}
+    if(BD[b.type].drone&&b.dr&&b.sx!==undefined){
+      for(const dr of b.dr){
+        if(dr.ph===0&&dr.u<=0)continue;
+        let x,y,ang;const a0=Math.atan2(b.sy-b.ty,b.sx-b.tx);
+        if(dr.ph===0){x=b.tx+(b.sx-b.tx)*dr.u;y=b.ty+(b.sy-b.ty)*dr.u;ang=a0}
+        else if(dr.ph===1){x=b.sx;y=b.sy;ang=a0}
+        else if(dr.ph===2){x=b.sx+(b.tx-b.sx)*dr.u;y=b.sy+(b.ty-b.sy)*dr.u;ang=a0+Math.PI}
+        else{x=b.tx;y=b.ty;ang=a0+Math.PI}
+        drawDrone(c,x*CS,y*CS,ang,t,{moving:dr.ph===0||dr.ph===2,mining:dr.ph===1,carry:dr.ph===2||dr.ph===3,lights:true});
       }
     }
+    if(b.type==='abwehrturm'&&false){}
   }
   const al=S.al;if(al&&WORLD==='mond')for(const sh of al.ships){const x=sh.x*CS,y=sh.y*CS+Math.sin(t*3+sh.x)*2;
     c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(x,y+16,13,4,0,0,7);c.fill();
     const gl=c.createRadialGradient(x,y,2,x,y,24);gl.addColorStop(0,'rgba(76,255,154,.35)');gl.addColorStop(1,'rgba(76,255,154,0)');c.fillStyle=gl;c.beginPath();c.arc(x,y,24,0,7);c.fill();
     c.fillStyle=sh.fl>0?'#ffffff':'#2fd27c';c.beginPath();c.ellipse(x,y,16,6.5,0,0,7);c.fill();
     c.fillStyle=sh.fl>0?'#ffffff':'#bfffe0';c.beginPath();c.ellipse(x,y-3,7,6,0,Math.PI,0);c.fill();
-    c.fillStyle='#ffe35c';for(let k=-1;k<=1;k++){c.beginPath();c.arc(x+k*8,y+1.5,1.8+.6*Math.sin(t*8+k),0,7);c.fill()}
     c.fillStyle='#0b1220';c.fillRect(x-11,y+10,22,3.5);c.fillStyle='#ff6b6b';c.fillRect(x-11,y+10,22*Math.max(0,sh.hp)/4,3.5)}
   for(const b of S.bld){if(b.type!=='abwehrturm'||!b.shot||b.shot.t<=0)continue;
-    const d=BD[b.type],bx=(colOf(b.cell)+d.w/2)*CS,by=(rowOf(b.cell)+d.h/2)*CS,tx=b.shot.x*CS,ty=b.shot.y*CS,a=Math.atan2(ty-by,tx-bx),mx=bx+Math.cos(a)*30,my=by+Math.sin(a)*30;
-    c.lineCap='round';c.strokeStyle='rgba(255,60,110,.28)';c.lineWidth=9;c.beginPath();c.moveTo(mx,my);c.lineTo(tx,ty);c.stroke();
-    c.strokeStyle='#ff5c7a';c.lineWidth=4;c.beginPath();c.moveTo(mx,my);c.lineTo(tx,ty);c.stroke();
-    c.strokeStyle='#fff';c.lineWidth=1.6;c.beginPath();c.moveTo(mx,my);c.lineTo(tx,ty);c.stroke();
-    const g2=c.createRadialGradient(mx,my,0,mx,my,14);g2.addColorStop(0,'rgba(255,255,255,.95)');g2.addColorStop(1,'rgba(255,60,110,0)');c.fillStyle=g2;c.beginPath();c.arc(mx,my,14,0,7);c.fill()}
+    const d=BD[b.type],bx=(colOf(b.cell)+d.w/2)*CS,by=(rowOf(b.cell)+d.h/2)*CS,tx=b.shot.x*CS,ty=b.shot.y*CS;
+    c.strokeStyle='#ff5c7a';c.lineWidth=3;c.beginPath();c.moveTo(bx,by);c.lineTo(tx,ty);c.stroke()}
   const nw=Date.now();FX=FX.filter(f=>nw-f.b<f.d);
   for(const f of FX){const u=(nw-f.b)/f.d,x=f.x*CS,y=f.y*CS;if(u<0)continue;
     c.globalAlpha=1-u;const g3=c.createRadialGradient(x,y,0,x,y,f.r*(.4+u));g3.addColorStop(0,'#fff6c8');g3.addColorStop(.4,f.big?'#ffb347':'#ff8c5c');g3.addColorStop(1,'rgba(255,80,40,0)');c.fillStyle=g3;c.beginPath();c.arc(x,y,f.r*(.4+u),0,7);c.fill();
@@ -3823,6 +3934,10 @@ function drawMap(t){
   if(selBox){const a=selBox.a,b=selBox.b,c0=Math.min(colOf(a),colOf(b)),r0=Math.min(rowOf(a),rowOf(b)),w=Math.abs(colOf(a)-colOf(b))+1,h=Math.abs(rowOf(a)-rowOf(b))+1;
     const er=mode==='erase';c.fillStyle=er?'rgba(255,100,100,.22)':'rgba(120,190,255,.2)';c.fillRect(c0*CS,r0*CS,w*CS,h*CS);c.save();c.setLineDash([8,5]);c.strokeStyle=er?'#ff9a9a':'#bfe0ff';c.lineWidth=2.5;c.strokeRect(c0*CS,r0*CS,w*CS,h*CS);c.restore()}
   // Geist beim Bauen
+  if(impPick&&impPick.tl!=null){const x=colOf(impPick.tl)*CS,y=rowOf(impPick.tl)*CS,ok=!impValid(impPick.tl);
+    const g=c.createRadialGradient(x+2*CS,y+2*CS,4,x+2*CS,y+2*CS,3*CS);g.addColorStop(0,ok?'rgba(255,190,90,.45)':'rgba(255,107,107,.4)');g.addColorStop(1,'rgba(255,190,90,0)');c.fillStyle=g;c.fillRect(x-CS,y-CS,6*CS,6*CS);
+    c.setLineDash([7,5]);c.strokeStyle=ok?'#ffb347':'#ff6b6b';c.lineWidth=2.5;c.strokeRect(x,y,4*CS,4*CS);c.setLineDash([]);
+    c.fillStyle=ok?'#ffb347':'#ff6b6b';c.font='700 22px Oxanium,sans-serif';c.textAlign='center';c.fillText('☄',x+2*CS,y+2*CS+8);c.textAlign='left'}
   if(mode==='build'&&placing&&ghost!==null){
     const gi=ghostInfo(),d=BD[placing],x=colOf(ghost)*CS,y=rowOf(ghost)*CS;
     if(placing==='tunnel')drawTunnelGhost(c,ghost,placingRot,tlen,gi.ok);else{
@@ -3881,6 +3996,7 @@ cvS.addEventListener('click',e=>{
   else toast('Dieser Ort ist noch nicht freigeschaltet.');
 });
 function goLoc(k){
+  if(impPick){impPick=null;impBar()}
   const tw=k==='mond'?'mond':'erde';
   let catchSec=0;
   if(S.wk!==tw){
@@ -4208,6 +4324,23 @@ function openModal(k){
   modalK=k;for(const x in MT)$('#p-'+x).hidden=x!==k;
   $('#mtitle').textContent=MT[k];$('#modal').hidden=false;document.querySelector('.mcard').classList.toggle('wide',k==='rez');if(k==='rez'){rezTab=rezCat(rezItem);rezQ='';renderRez()}if(k==='travel')fitSolar();if(k==='board')boardOpen();if(k==='lager')renderCargo();
 }
+let impPick=null;
+function impBar(){
+  let bar=document.getElementById('impBar');
+  if(!impPick){if(bar)bar.remove();return}
+  if(!bar){bar=document.createElement('div');bar.id='impBar';bar.style.cssText='position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;background:#0b1220;border:1px solid #3a4a66;border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:92%;font:600 13px Oxanium,system-ui,sans-serif;color:#e8eefb;zoom:var(--z,1)';
+    const tx=el('span',null,'');tx.id='impTx';const ok=el('button','btn','Hier einschlagen lassen');ok.type='button';ok.id='impOk';const cn=el('button','btn sm','Abbrechen');cn.type='button';
+    ok.onclick=()=>{const e=scThrow(impPick.id,impPick.tl);if(e){toast(e);return}impPick=null;impBar();toast('Der Asteroid schlägt ein! Baue einen Drohnen-Hangar in der Nähe, dann holen die Drohnen das Erz.')};
+    cn.onclick=()=>{impPick=null;impBar()};bar.append(tx,ok,cn);$('#game').appendChild(bar)}
+  const err=impValid(impPick.tl);$('#impTx').textContent=err||'Passt. Der Asteroid kostet 20 Treibstoff.';$('#impTx').style.color=err?'#ff9b9b':'#7cf0b0';$('#impOk').disabled=!!err;
+}
+function startImpPick(id){
+  impPick={id,tl:null};setMode('sel');sel=null;renderPanel();impBar();toast('Tippe auf die Karte, wo der Asteroid einschlagen soll (4×4 Felder).');
+  const b=S.bld.find(x=>x.type==='basis');if(b)focusOn(colOf(b.cell)+1.5,rowOf(b.cell)+1.5);
+}
+function impPickTap(i){
+  const tl=cellAt(colOf(i)-1,rowOf(i)-1);impPick.tl=tl;impBar();
+}
 let scanTm=0;
 function focusOn(x,y){V.x=mw/2-x*CS*V.k;V.y=mh/2-y*CS*V.k;clampView()}
 function openScan(){
@@ -4248,8 +4381,8 @@ function openScan(){
       if(cl.lv>sc.lv){toast('Außerhalb der Reichweite. Verbessere die Satellitenschüssel.');return}
       if(o===undefined){const e=scStart(cl.id);toast(e||'Scan gestartet …');upd();return}
       if(o==='asteroid'){if(sc.thr[cl.id]){toast('Dieser Asteroid ist schon auf dem Mond eingeschlagen.');return}
-        const e=scThrow(cl.id);if(e){toast(e);return}
-        toast('Der Asteroid schlägt auf dem Mond ein! Baue ein Drohnen-Dock in der Nähe, dann holen die Drohnen das Erz.');clearInterval(scanTm);ov.remove();return}
+        if(((S.stock.treibstoff||0)+(S.stock.mondtreibstoff||0))<20){toast('Zum Umlenken brauchst du 20 Treibstoff im Lager.');return}
+        clearInterval(scanTm);ov.remove();startImpPick(cl.id);return}
       toast(SCN[o].m)};
     ov.append(b);cls.push([b,cl])});
   const upd=()=>{const sc=S.sc;
