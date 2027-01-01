@@ -367,7 +367,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
           <div id="codeBox" hidden><p class="sh">Dein Spielercode</p><p class="note">Der Code ist wie ein Passwort für deinen Spielstand und deinen Bestenlisten-Namen. Schreib ihn dir auf und gib ihn niemandem. Auf einem neuen Handy gibst du ihn hier ein, dann ist alles wieder da.</p><p class="num" id="codeShow" style="letter-spacing:.06em;user-select:all"></p><div class="setrow"><input id="codeIn" placeholder="Anderen Code eingeben" autocomplete="off" style="flex:1;min-width:150px;min-height:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:13px"><button type="button" class="btn sm" id="codeBtn">Code übernehmen</button></div><p class="note" id="codeMsg"></p></div>
           <p class="note">Kopieren: Auf der Karte einen Finger gedrückt halten und über den Bereich ziehen, dann loslassen. Alle Gebäude und Bänder darin lassen sich woanders einfügen und drehen.</p>
           <p class="sh">Größe der Oberfläche</p><div class="seg" id="uiz"></div>
-          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Wenn du die App schließt, steht alles still. Es geht genau dort weiter, wo du aufgehört hast.</p><p class="note" id="verInfo">Version 54 (Satellit ohne Asteroidenmetall)</p>
+          <p class="note">Dein Fortschritt wird in diesem Browser gespeichert. Wenn du die App schließt, steht alles still. Es geht genau dort weiter, wo du aufgehört hast.</p><p class="note" id="verInfo">Version 55 (Satellitenschüssel, Asteroiden-Einschlag)</p>
         </section>
       </div>
     </div>
@@ -497,7 +497,7 @@ const BD={
   fusionkw:{n:'Fusionskraftwerk',kind:'plant',w:4,h:4,gen:500,cost:{m:20000,titanbarren:80,glas:100,computer:20},col:'#7cf0e0',cat:'energie',req:'fusion',d:'500 MW. Verbrennt Helium-3 vom Mond.',
     rec:[{k:'p',in:{helium3:1},out:{},t:12}]},
   drohnendock:{n:'Drohnen-Dock',kind:'dock',w:3,h:3,pw:6,cost:{m:4000,computer:5,eisenplatte:30},col:'#ffb347',cat:'abbau',req:'drohnen',d:'Schickt 3 Roboter-Drohnen: Sie fahren zur Einschlagstelle, laden Asteroidenerz und bringen es zum nächsten Pufferlager oder Lager (bis 40 Felder entfernt). Nur auf dem Mond.'},
-  satellit:{n:'Mondsatellit',kind:'sat',w:2,h:2,pw:3,cost:{m:15000,computer:10,titanbarren:20,solarmodul:10},col:'#9cd0ff',cat:'abbau',req:'satellit',d:'Nur einer, nur auf dem Mond. Tippe ihn an und scanne den Weltraum: Dort findest du Neues. Aber nicht alles ist freundlich.'},
+  satellit:{n:'Satellitenschüssel',kind:'sat',w:4,h:4,pw:3,cost:{m:5000},col:'#9cd0ff',cat:'abbau',req:'satellit',d:'Nur eine, nur auf dem Mond. Baustelle in 5 Abschnitten (Material im Lager sammeln und einzahlen). Danach scannst du damit den Weltraum: Du findest Asteroiden und neue Planeten. Mit Verbesserungen schaut sie weiter hinaus.'},
   abwehrturm:{n:'Abwehrturm',kind:'def',w:2,h:2,pw:8,cost:{m:6000,titanbarren:15,asteroidenmetall:10,computer:4},col:'#ff5c7a',cat:'verteidigung',req:'abwehr',d:'Schießt auf Aliens in 16 Feldern Reichweite. Braucht Strom, solange er feuert. Je mehr Türme, desto besser.'},
   startplatz:{n:'Startrampe',kind:'pad',w:4,h:4,pw:0,cost:{m:500},col:'#ff8a5c',cat:'logistik',req:'raket',d:'Baustelle in 4 Abschnitten (Material im Lager sammeln und einzahlen). Danach werden hier die Raketen für die Raumstation gebaut und gestartet.'},
   verteiler:{n:'Verteiler',kind:'split',w:1,h:1,pw:0,cost:{m:40},col:'#9fb0d4',cat:'logistik',req:'verteiler',d:'Seiten einstellbar: Eingang, Ausgang oder aus.'},
@@ -540,8 +540,7 @@ const TECH=[
   {id:'mondfabriken',n:'Mondfabriken',d:'Alle Fabriken auf dem Mond arbeiten 50 % schneller.',c:{computer:25,titanbarren:50,glas:100},req:['mondbergbau']},
   {id:'fusion',n:'Fusionsenergie',d:'Schaltet das Fusionskraftwerk frei: 500 MW aus Helium-3.',c:{computer:40,titanbarren:100,glas:150,seltenmetall:40},req:['mondfabriken']},
   {id:'drohnen',n:'Roboter-Drohnen',d:'Schaltet das Drohnen-Dock frei. Drohnen bauen die Asteroiden an der Einschlagstelle auf dem Mond ab.',c:{m:25000,computer:15,batterie:10},req:['mondbergbau']},
-  {id:'satellit',n:'Mondsatellit',d:'Schaltet den Satelliten frei (nur auf dem Mond). Er scannt den Weltraum nach Neuem.',c:{computer:30,titanbarren:30,glas:40},req:['drohnen']},
-  {id:'abwehr',n:'Abwehrtürme',d:'Schaltet den Abwehrturm gegen Alien-Angriffe frei.',c:{computer:20,titanbarren:40,seltenmetall:15},req:['satellit']}
+  {id:'satellit',n:'Mondsatellit',d:'Schaltet die Satellitenschüssel frei (nur auf dem Mond, 5 Bauabschnitte). Sie scannt den Weltraum: Asteroiden, Planeten, der Asteroidengürtel.',c:{computer:30,titanbarren:30,glas:40},req:['drohnen']}
 ];
 const PAD_STAGES=[
   {n:'Fundament',c:{beton:4000,eisenplatte:1000}},
@@ -565,7 +564,15 @@ ST_STEPS.forEach((st,si)=>{RK_PARTS.forEach((pt,pi)=>SP_SECS.push({s:si,j:pi,k:'
 const STATION={money:0,items:{}};
 for(const st of ST_STEPS)for(const k in st.c){if(k==='m')STATION.money+=st.c[k];else STATION.items[k]=(STATION.items[k]||0)+st.c[k]}
 for(const pt of RK_PARTS)for(const k in pt.c)STATION.items[k]=(STATION.items[k]||0)+pt.c[k]*ST_STEPS.length;
-const padDone=b=>b.stg===undefined||b.stg>=PAD_STAGES.length;
+const SAT_STAGES=[
+  {n:'Fundament',c:{mondbeton:200,eisenplatte:80}},
+  {n:'Tragmast',c:{titanbarren:60,eisenplatte:100}},
+  {n:'Schüssel',c:{titanbarren:80,glas:60,eisenplatte:60}},
+  {n:'Strom und Antrieb',c:{solarmodul:10,kabel:80,schaltkreis:20}},
+  {n:'Elektronik',c:{computer:15,seltenmetall:20,glas:30}}
+];
+const stagesOf=b=>b.type==='satellit'?SAT_STAGES:PAD_STAGES;
+const padDone=b=>b.stg===undefined||b.stg>=stagesOf(b).length;
 const depFrac=(dep,need)=>{let a=0,n=0;for(const k in need){a+=Math.min(dep[k]||0,need[k])/need[k];n++}return n?a/n:0};
 const depFull=(dep,need)=>Object.keys(need).every(k=>(dep[k]||0)>=need[k]);
 const ZSZ=256,ZMAR=96;
@@ -663,6 +670,7 @@ const MZN=[
   {id:'SE',n:'Südostkrater',gx:2,gy:2,nodes:MOON_B}
 ];
 for(const z of MZN){z.c0=ZMAR+z.gx*ZSZ;z.r0=ZMAR+z.gy*ZSZ}
+const IMP_SPOTS=[[12,-14],[-18,-13],[16,9],[-15,12],[3,-22],[22,-3]];
 function genMoon(){
   const N=COLS*ROWS,ter=new Uint8Array(N),ht=new Uint8Array(N),deps=[],dof={};
   const c0=MZN[0].c0,c1=c0+2*ZSZ,r0=c0,r1=c1;
@@ -686,11 +694,10 @@ function genMoon(){
     else if(Math.abs(d-k.rad)<1.6&&vh(c>>1,r>>1,31)>.22){ter[i]=2;ht[i]=215}
   }
   const rg=mulberry(5);let id=1;
-  {const sc=HQ.c+12,sr=HQ.r-14;
-   for(let r=sr-3;r<sr+8;r++)for(let c=sc-3;c<sc+8;c++){const i=ci(r,c);ter[i]=0;ht[i]=Math.min(ht[i],150)}
-   const dep={id:id++,res:'asteroidenerz',pur:1,z:'A',cells:[],c:sc,r:sr,w:4,h:4};
-   for(let y=0;y<4;y++)for(let x=0;x<4;x++){const i=ci(sr+y,sc+x);dof[i]=dep;dep.cells.push(i)}
-   deps.push(dep)}
+  const rsv=[];
+  for(const q of IMP_SPOTS){const sc=HQ.c+q[0],sr=HQ.r+q[1];
+    for(let r=sr-3;r<sr+8;r++)for(let c=sc-3;c<sc+8;c++){const i=ci(r,c);ter[i]=0;ht[i]=Math.min(ht[i],150)}
+    for(let r=sr-1;r<sr+5;r++)for(let c=sc-1;c<sc+5;c++){const i=ci(r,c);dof[i]={rsv:1};rsv.push(i)}}
   const forced={A:[['mondgestein',HQ.c-6,HQ.r-4],['eis',HQ.c+6,HQ.r+3],['titan',HQ.c+1,HQ.r-7],['mondgestein',HQ.c-5,HQ.r+6]]};
   for(const z of MZN){
     const list=[];for(const res in z.nodes)for(let n=0;n<z.nodes[res];n++)list.push(res);
@@ -710,6 +717,7 @@ function genMoon(){
       }
     }
   }
+  for(const i of rsv)delete dof[i];
   return{ter,ht,deps,zn:MZN};
 }
 /*DEFS-END*/
@@ -719,7 +727,7 @@ let ALPHA=1,S,BAT={},BID={},INC=0,INC_RP=0,GC={},DT=.25,CLK=0,FT={};const BELT_V
 let NET={edges:[],out:{},inn:{}};
 const has=id=>!!S.tech[id];
 function fresh(){
-  const s={v:14,money:900,rp:0,stock:{},bld:[],belts:{},zones:{A:true},tech:{},station:false,st:null,mn:null,fl:[],lq:[],loc:'erde',speed:1,play:0,saved:Date.now(),nid:1,tick:0,bl:[],rails:{},trains:[],sp:{i:0,dep:{}},wk:'erde',off:null,cf:[],al:null,sat:false,sc:{}};
+  const s={v:14,money:900,rp:0,stock:{},bld:[],belts:{},zones:{A:true},tech:{},station:false,st:null,mn:null,fl:[],lq:[],loc:'erde',speed:1,play:0,saved:Date.now(),nid:1,tick:0,bl:[],rails:{},trains:[],sp:{i:0,dep:{}},wk:'erde',off:null,cf:[],al:null,sat:false,sc:{},imp:[]};
   s.bld.push({id:s.nid++,type:'basis',cell:ci(HQ.r,HQ.c),i:{},o:0,run:false,prog:0,why:'',ri:0});return s;
 }
 const lineCap=()=>has('baender3')?12:has('baender2')?8:has('baender1')?4:2;
@@ -763,7 +771,19 @@ function useWorld(k){
   for(const d of DEPS)for(const i of d.cells)DEPOF[i]=d;
   ZN.length=0;for(const z of w.zn)ZN.push(z);
   ZGRID.fill(undefined,0,9);for(const z of ZN)ZGRID[z.gy*3+z.gx]=z;
+  try{if(k==='mond'&&S&&S.imp)for(const im of S.imp)addImpact(im)}catch(e){}
   WORLD=k;TER0=null;TCAN=null;
+}
+function addImpact(im){
+  const q=IMP_SPOTS[im.sp],c=HQ.c+q[0],r=HQ.r+q[1];
+  const dep={id:900+im.sp,res:'asteroidenerz',pur:1,z:'A',cells:[],c,r,w:4,h:4,imp:im};
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++){const i=ci(r+y,c+x);dep.cells.push(i);DEPOF[i]=dep;TER[i]=0}
+  DEPS.push(dep);TER0=null;TCAN=null;return dep;
+}
+function removeImpactDep(dep){
+  const k=DEPS.indexOf(dep);if(k>=0)DEPS.splice(k,1);
+  for(const i of dep.cells)if(DEPOF[i]===dep)delete DEPOF[i];
+  if(S.imp)S.imp=S.imp.filter(x=>x!==dep.imp);TER0=null;TCAN=null;
 }
 function newMoonStash(){
   const f=fresh();
@@ -992,7 +1012,7 @@ function advance(b,dt,rate){
   }
 }
 const DOCK_R=40,DRONE_V=3.2,DRONE_LOAD=4,AL_RANGE=16,AL_SPEED=2.2;
-function dockSite(cx,cy){let best=null,bd=1e9;for(const p of DEPS){if(p.res!=='asteroidenerz')continue;const x=p.c+p.w/2,y=p.r+p.h/2,q=Math.hypot(x-cx,y-cy);if(q<bd&&q<=DOCK_R){bd=q;best={x,y}}}return best}
+function dockSite(cx,cy){let best=null,bd=1e9;for(const p of DEPS){if(p.res!=='asteroidenerz'||(p.imp&&p.imp.amt<=0))continue;const x=p.c+p.w/2,y=p.r+p.h/2,q=Math.hypot(x-cx,y-cy);if(q<bd&&q<=DOCK_R){bd=q;best={x,y,dep:p}}}return best}
 function dockTarget(cx,cy){let best=null,bd=1e9,fb=null,fd=1e9;
   for(const t of S.bld){const k=BD[t.type].kind;if(k!=='buf'&&k!=='store')continue;if(t.type!=='basis'&&k==='store'&&t.type!=='lager')continue;
     const d=BD[t.type],x=colOf(t.cell)+d.w/2,y=rowOf(t.cell)+d.h/2,q=Math.hypot(x-cx,y-cy);if(q>DOCK_R)continue;
@@ -1012,9 +1032,11 @@ function droneStep(b,dt,eff){
     else if(dr.ph===2){dr.u=Math.min(1,dr.t*DRONE_V/L2);if(dr.u>=1){dr.ph=3;dr.t=0}}
     else if(dr.t>=1){
       const t=tg.b,k=BD[t.type].kind;let n=DRONE_LOAD;
+      const dp=site.dep;if(dp&&dp.imp)n=Math.min(n,Math.ceil(dp.imp.amt));
       if(k==='buf')n=Math.min(n,room(t,'asteroidenerz'));
       if(n<=0){dr.t=1;continue}
       if(k==='buf'){t.st=t.st||{};t.st.asteroidenerz=(t.st.asteroidenerz||0)+n}else S.stock.asteroidenerz=Math.min(99999,(S.stock.asteroidenerz||0)+n);
+      if(dp&&dp.imp){dp.imp.amt-=n;if(dp.imp.amt<=0){removeImpactDep(dp);if(typeof toast==='function')toast('Ein Asteroid ist vollständig abgebaut.')}}
       dr.ph=0;dr.t=0;dr.u=0}
   }
 }
@@ -1062,36 +1084,61 @@ function alienStep(dt,eff){
   if(had&&!keep.length){al.t=600;say('Der Angriff ist vorbei. Nächster Angriff in etwa 10 Minuten.')}
 }
 const SCN={
-  guertel:{i:'🪐',n:'Asteroidengürtel entdeckt',m:'Der Satellit hat den Asteroidengürtel gefunden! Er steht jetzt auf der Reisekarte. Der Flug dorthin folgt in einem späteren Update.'},
+  guertel:{i:'💫',n:'Asteroidengürtel freigeschaltet',m:'Der Asteroidengürtel ist entdeckt und freigeschaltet! Du kannst ihn jetzt auf der Reisekarte besuchen.'},
   mars:{i:'🔴',n:'Mars entdeckt',m:'Der Satellit hat den Mars erfasst. Er steht jetzt auf der Reisekarte. Der Flug dorthin folgt in einem späteren Update.'},
+  jupiter:{i:'🟠',n:'Jupiter entdeckt',m:'Jupiter ist entdeckt! Er steht jetzt auf der Reisekarte. Der Flug dorthin folgt in einem späteren Update.'},
+  saturn:{i:'🪐',n:'Saturn entdeckt',m:'Saturn ist entdeckt! Er steht jetzt auf der Reisekarte. Der Flug dorthin folgt in einem späteren Update.'},
   staub:{i:'✨',n:'Kosmischer Staub (+60 Forschung)',m:'Nur Staub, aber die Messdaten bringen 60 Forschungspunkte.'},
   wrack:{i:'🛰',n:'Altes Wrack (+6 Computer)',m:'Ein altes Wrack! Du bergst 6 Computer.'},
   komet:{i:'☄',n:'Komet (+300 Asteroidenerz)',m:'Ein Komet! Du bekommst 300 Asteroidenerz ins Lager.'},
-  alien:{i:'👾',n:'Aliens!',m:'Das Objekt war kein Asteroid! Aliens! Sie greifen in etwa 90 Sekunden an. Baue Abwehrtürme!'}
+  asteroid:{i:'🌑',n:'Asteroid: tippen zum Umlenken',m:'Ein Asteroid! Tippe ihn noch einmal an, um ihn auf den Mond zu lenken.'}
 };
-const SC_POS=[[14,30],[33,64],[50,26],[67,62],[83,32],[25,80]],SC_COST=4,SC_T=20;
+const SCL=[null,{cost:{computer:30,glas:60,seltenmetall:20,titanbarren:50},n:'Inneres Sonnensystem'},{cost:{computer:60,hightech:3,seltenmetall:50,glas:100},n:'Äußeres Sonnensystem'}];
+const SCLOUDS=[
+ {id:1,lv:1,a:200,r:.24,o:'asteroid'},{id:2,lv:1,a:310,r:.27,o:'staub'},{id:3,lv:1,a:120,r:.29,o:'asteroid'},
+ {id:4,lv:1,a:20,r:.30,o:'guertel'},{id:5,lv:1,a:75,r:.20,o:'wrack'},{id:6,lv:1,a:250,r:.30,o:'asteroid'},
+ {id:7,lv:2,a:335,r:.42,o:'mars'},{id:8,lv:2,a:165,r:.44,o:'asteroid'},{id:9,lv:2,a:95,r:.40,o:'komet'},
+ {id:10,lv:2,a:225,r:.47,o:'asteroid'},{id:11,lv:2,a:45,r:.46,o:'staub'},{id:12,lv:2,a:280,r:.41,o:'asteroid'},
+ {id:13,lv:3,a:190,r:.62,o:'jupiter'},{id:14,lv:3,a:345,r:.66,o:'saturn'},{id:15,lv:3,a:115,r:.60,o:'asteroid'},
+ {id:16,lv:3,a:65,r:.64,o:'komet'},{id:17,lv:3,a:265,r:.58,o:'wrack'},{id:18,lv:3,a:140,r:.68,o:'asteroid'}
+];
+const SC_T=20,scCost=cl=>({computer:2+2*cl.lv});
 function scInit(){
-  if(!S.sc)S.sc={};
-  if(!S.sc.seq){
-    const m=['mars','staub','wrack','komet'];for(let i=m.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[m[i],m[j]]=[m[j],m[i]]}
-    m.splice(1+Math.floor(Math.random()*4),0,'alien');
-    S.sc.seq=['guertel'].concat(m);S.sc.n=0;S.sc.done={};S.sc.run=null;
-  }
+  const o=S.sc||{};
+  if(o.v!==2)S.sc={v:2,lv:1,done:{},thr:{},run:null,guertel:o.guertel||0,mars:o.mars||0,jupiter:0,saturn:0};
 }
-function scStart(c){
-  scInit();const sc=S.sc;
-  if(sc.run||sc.done[c]!==undefined)return'';
-  const cost={computer:SC_COST};if(!canPay(cost))return'Dafür brauchst du '+SC_COST+' Computer im Lager.';
-  pay(cost);sc.run={c,t:0};return'';
+function scStart(id){
+  scInit();const sc=S.sc,cl=SCLOUDS.find(x=>x.id===id);
+  if(!cl||cl.lv>sc.lv)return'Das liegt außerhalb der Reichweite. Verbessere die Satellitenschüssel.';
+  if(sc.run)return'Der Satellit scannt gerade noch.';
+  if(sc.done[id]!==undefined)return'';
+  const cost=scCost(cl);if(!canPay(cost))return'Dafür brauchst du '+cost.computer+' Computer im Lager.';
+  pay(cost);sc.run={c:id,t:0};return'';
+}
+function scUpgrade(){
+  scInit();const sc=S.sc,nx=SCL[sc.lv];if(!nx)return'Die Schüssel ist schon auf der höchsten Stufe.';
+  if(!canPay(nx.cost))return'Dir fehlt Material im Lager für die Verbesserung.';
+  pay(nx.cost);sc.lv++;return'Verbessert! Der Satellit schaut jetzt bis zum Bereich „'+nx.n+'“.';
 }
 function scTick(dt){
   const sc=S.sc;if(!sc||!sc.run||WORLD!=='mond')return;
   sc.run.t+=dt;if(sc.run.t<SC_T)return;
-  const c=sc.run.c,o=sc.seq[sc.n];sc.run=null;sc.n++;sc.done[c]=o;
-  if(o==='guertel')sc.guertel=1;else if(o==='mars')sc.mars=1;
+  const id=sc.run.c,cl=SCLOUDS.find(x=>x.id===id),o=cl.o;sc.run=null;sc.done[id]=o;
+  if(o==='guertel'||o==='mars'||o==='jupiter'||o==='saturn')sc[o]=1;
   else if(o==='staub')S.rp+=60;else if(o==='wrack')S.stock.computer=(S.stock.computer||0)+6;else if(o==='komet')S.stock.asteroidenerz=(S.stock.asteroidenerz||0)+300;
-  else if(o==='alien'){sc.alien=1;if(!S.al)S.al={t:null,w:0,ships:[]};S.al.t=90;S.al.wn=0}
   if(typeof toast==='function')toast(SCN[o].m);
+}
+function impactFree(sp){const q=IMP_SPOTS[sp],c0=HQ.c+q[0],r0=HQ.r+q[1];for(let y=-1;y<5;y++)for(let x=-1;x<5;x++){const i=ci(r0+y,c0+x);if(BAT[i]||S.belts[i]||S.rails[i])return false}return true}
+function impactSpot(){const used=new Set((S.imp||[]).map(x=>x.sp));for(let sp=0;sp<IMP_SPOTS.length;sp++)if(!used.has(sp)&&impactFree(sp))return sp;return -1}
+function scThrow(id){
+  scInit();const sc=S.sc;if(sc.thr[id])return'Dieser Asteroid ist schon eingeschlagen.';
+  if(impactSpot()<0)return'Auf dem Mond ist kein freier Einschlagplatz. Baue die Asteroiden ab oder räume Fläche frei.';
+  const fuel=20,have=(S.stock.treibstoff||0)+(S.stock.mondtreibstoff||0);if(have<fuel)return'Zum Umlenken brauchst du '+fuel+' Treibstoff im Lager.';
+  let need=fuel;for(const k of ['treibstoff','mondtreibstoff']){const t=Math.min(need,S.stock[k]||0);S.stock[k]=(S.stock[k]||0)-t;need-=t}
+  sc.thr[id]=1;const sp=impactSpot();if(!S.imp)S.imp=[];const im={sp,amt:3000};S.imp.push(im);const dep=addImpact(im);
+  const cx=dep.c+2,cy=dep.r+2;for(let k=0;k<4;k++)FX.push({x:cx+(k%2?1.6:-1.6),y:cy+(k>1?1.3:-1.3),b:Date.now()+k*260,d:900,r:38,big:true,s:k});
+  if(typeof focusOn==='function')focusOn(cx,cy);
+  return'';
 }
 let FX=[];
 function fxBoom(x,y,big){FX.push({x,y,b:Date.now(),d:big?900:520,r:big?34:18,big:!!big,s:Math.random()*9})}
@@ -1107,7 +1154,7 @@ function step(dt){
   S.pwr={s:supply,d:demand,eff};
   for(const b of S.bld){const d=BD[b.type];
     if(d.kind==='mine'||d.kind==='fab'||d.kind==='lab')advance(b,dt,eff);
-    else if(d.kind==='dock')droneStep(b,dt,eff);else if(d.kind==='sat')b.run=true}
+    else if(d.kind==='dock')droneStep(b,dt,eff);else if(d.kind==='sat')b.run=padDone(b)}
   alienStep(dt,eff);scTick(dt);
   const E=NET.edges,n=E.length;S.tick++;CLK+=dt;
   const lc=lineCap(),SP=.5,mv=(lc>8?BELT_V*2:BELT_V)*dt;
@@ -1441,7 +1488,7 @@ function placeBuilding(type,tl,rot){
   const b={id:S.nid++,type,cell:tl,i:{},o:0,run:false,prog:0,why:'',ri:0,rot:rot||0};
   if(BD[type].kind==='stl'||BD[type].kind==='stu'||BD[type].kind==='buf')b.st={};
   if(type==='startplatz'){b.stg=0;b.dep={}}
-  if(type==='satellit'){S.sat=true;if(!S.al)S.al={t:null,w:0,ships:[]};scInit()}
+  if(type==='satellit'){b.stg=0;b.dep={};scInit()}
   if(type==='mine'){const sp=mineSpot(tl);b.res=sp.res;b.pur=1;b.dep=sp.dep?sp.dep.id:0}
   S.bld.push(b);reindex();return b;
 }
@@ -1528,14 +1575,13 @@ const HMOD={
   hangar:{n:'Raketenhangar',col:'#ff8a5c',cost:{schwerrahmen:6,beton:40,computer:5},pw:6,uniq:1,kinds:['station'],d:'Hier werden Raketen aus Teilen zusammengebaut.'}
 };
 const ROCKETS={
-  mond:{n:'Mondrakete',cost:{schwerrahmen:8,computer:8,triebwerk:4,batterie:8,treibstoff:300},t:150,d:'Bringt die Mondbasis zum Mond. Danach kannst du dort bauen und Fracht hin und her schicken.'},
-  asteroid:{n:'Asteroidenrakete',cost:{schwerrahmen:10,computer:10,triebwerk:6,verbinder:10,batterie:10,treibstoff:500},t:180,d:'Bringt dich zum Asteroidengürtel.'}
+  mond:{n:'Mondrakete',cost:{schwerrahmen:8,computer:8,triebwerk:4,batterie:8,treibstoff:300},t:150,d:'Bringt die Mondbasis zum Mond. Danach kannst du dort bauen und Fracht hin und her schicken.'}
 };
 const ROUTES={'erde>station':{fl:10,fuel:1},'station>erde':{fl:10,fuel:0,need:'fracht'},'station>mond':{fl:40,fuel:1}};
 const MOD_FUEL=20,STSELL=1.5,HMAX=6,HMODMAX=24,LOAD_T=6,COUNT_T=3,LIFT_T=6,cargoFuel=n=>Math.ceil(n/4);
 const NOTES=[];const note=m=>{if(NOTES.length<6)NOTES.push(m)};
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
-const hNew=k=>({mods:[],stock:k==='mond'?{stahl:60,kabel:40,schaltkreis:20,solarmodul:4,treibstoff:40}:{},sell:{},job:null,rk:{mond:false,asteroid:false},sb:0,pw:{s:10,d:0,eff:1}});
+const hNew=k=>({mods:[],stock:k==='mond'?{stahl:60,kabel:40,schaltkreis:20,solarmodul:4,treibstoff:40}:{},sell:{},job:null,rk:{mond:false},sb:0,pw:{s:10,d:0,eff:1}});
 const hub=k=>k==='station'?S.st:null;
 const stockOf=k=>k==='erde'?S.stock:(hub(k)?hub(k).stock:null);
 function stEnsure(){if(S.station&&!S.st)S.st=hNew('station')}
@@ -1553,9 +1599,9 @@ function depositTo(dep,need){
   return moved;
 }
 function depositPad(site){
-  const sg=PAD_STAGES[site.stg];if(!sg)return'';
+  const ST=stagesOf(site),sg=ST[site.stg];if(!sg)return'';
   if(!depositTo(site.dep,sg.c))return'Im Lager liegt nichts, was hier noch fehlt.';
-  if(depFull(site.dep,sg.c)){site.stg++;site.dep={};return site.stg>=PAD_STAGES.length?'Die Startrampe ist fertig! Jetzt kannst du Raketen bauen.':'Abschnitt „'+sg.n+'“ ist fertig.'}
+  if(depFull(site.dep,sg.c)){site.stg++;site.dep={};return site.stg>=ST.length?(site.type==='satellit'?'Die Satellitenschüssel ist fertig! Tippe sie an und scanne den Weltraum.':'Die Startrampe ist fertig! Jetzt kannst du Raketen bauen.'):'Abschnitt „'+sg.n+'“ ist fertig.'}
   return'Material eingezahlt.';
 }
 function spDeposit(){
@@ -2181,11 +2227,11 @@ function panelSel(box){
     const acts=el('div','acts');
     if((r&&outItem(r))||d.kind==='split'||d.kind==='sort'||d.kind==='stu'||d.kind==='buf'){const bt=el('button','btn','Band ziehen');bt.type='button';bt.onclick=()=>{setMode('belt');toast('Setze den Finger auf das Gebäude und ziehe los.')};acts.append(bt)}
     {const P=portsOf(b),k2=d.kind;if(k2!=='store'&&k2!=='market'&&(P.ins.length||P.outs.length)){const bt=el('button','btn','Drehen ↻');bt.type='button';bt.onclick=()=>{const e=rotateBuilding(b);if(e)toast(e);renderPanel()};acts.append(bt)}}
-    if(d.kind==='sat'){const bt=el('button','btn','Weltraum scannen');bt.type='button';bt.onclick=()=>openScan();acts.append(bt)}
+    if(d.kind==='sat'&&padDone(b)){const bt=el('button','btn','Weltraum scannen');bt.type='button';bt.onclick=()=>openScan();acts.append(bt)}
     if(!d.nobuild){const bt=el('button','btn warn','Abreißen');bt.type='button';bt.onclick=()=>{demolish(b);sel=null;renderPanel();toast('Abgerissen. Die Hälfte der Kosten kommt zurück.')};acts.append(bt)}
     box.append(acts);
-    if(d.kind==='pad'&&!padDone(b)){
-      const sg=PAD_STAGES[b.stg];box.append(el('p','sh','Abschnitt '+(b.stg+1)+': '+sg.n),chips(sg.c));
+    if((d.kind==='pad'||d.kind==='sat')&&!padDone(b)){
+      const sg=stagesOf(b)[b.stg];box.append(el('p','sh','Abschnitt '+(b.stg+1)+': '+sg.n),chips(sg.c));
       const dp=el('button','btn','Material aus dem Lager einzahlen');dp.type='button';dp.onclick=()=>{toast(depositPad(b));renderPanel();renderMis()};box.append(dp);
       box.append(el('p','d','Sammle die Materialien in Lagern. Der Knopf zahlt alles ein, was im Lager liegt und noch fehlt.'));
     }
@@ -2193,7 +2239,7 @@ function panelSel(box){
     const upd=()=>{
       const bb=BID[b.id];if(!bb)return;const rr=recOf(bb),k=BD[bb.type].kind;
       let txt='',cls='state ';
-      if(k==='pad'&&!padDone(bb)){const sg=PAD_STAGES[bb.stg];txt='Baustelle: Abschnitt '+(bb.stg+1)+'/'+PAD_STAGES.length+' „'+sg.n+'“, '+Math.round(depFrac(bb.dep,sg.c)*100)+' % eingezahlt.';cls+='in'}
+      if((k==='pad'||k==='sat')&&!padDone(bb)){const SG=stagesOf(bb),sg=SG[bb.stg];txt='Baustelle: Abschnitt '+(bb.stg+1)+'/'+SG.length+' „'+sg.n+'“, '+Math.round(depFrac(bb.dep,sg.c)*100)+' % eingezahlt.';cls+='in'}
       else if(k==='pad'){const L=bb.pl;txt=L?['Rakete wird beladen …','Countdown!','Abheben!'][L.ph]:(S.lq.length?'Wartet auf den nächsten Start.':'Bereit. Starts bestellst du in der Raumstation (Reisekarte).');cls+='ok'}
       else if(k==='store'){txt='Sammelt alles, was ankommt.';cls+='ok'}
       else if(k==='market'){txt='Verkauft alles, was ankommt.';cls+='ok'}
@@ -2204,7 +2250,7 @@ function panelSel(box){
       else if(BD[bb.type].gen!==undefined&&!rr){txt='Liefert '+genOf(bb)+' MW.';cls+='ok'}
       else if(k==='dock'&&!bb.run){txt=bb.why==='target'?'Kein Pufferlager oder Lager in 40 Feldern Reichweite. Baue eins in die Nähe.':'Keine Einschlagstelle in 40 Feldern Reichweite. Baue das Dock näher an die Asteroiden.';cls+='in'}
       else if(k==='dock'){txt='3 Drohnen holen Asteroidenerz und bringen es zum nächsten Pufferlager.'+(S.pwr&&S.pwr.eff<.99?' (Strom knapp: '+Math.round(S.pwr.eff*100)+' %)':'');cls+='ok'}
-      else if(k==='sat'){const al=S.al;txt='Satellit aktiv. Tippe auf „Weltraum scannen“.'+(S.sc&&S.sc.alien&&al&&al.t!=null&&!al.ships.length?' Nächster Alien-Angriff in ca. '+fmtT(Math.max(0,al.t))+'.':al&&al.ships.length?' Aliens greifen gerade an!':'');cls+='ok'}
+      else if(k==='sat'){txt='Satellitenschüssel aktiv (Stufe '+((S.sc&&S.sc.lv)||1)+'). Tippe auf „Weltraum scannen“.';cls+='ok'}
       else if(k==='def'){txt=bb.run?'Feuert auf Aliens!':'Bereit. Reichweite 16 Felder.';cls+='ok'}
       else if(bb.run){if(S.pwr&&S.pwr.eff<.99&&k!=='plant'){txt='Zu wenig Strom, läuft mit '+Math.round(S.pwr.eff*100)+' %.';cls+='pow'}else{txt='Läuft.';cls+='ok'}}
       else if(bb.why==='out'){txt='Pausiert: Der Ausgang ist voll. Schließe ein Band an oder prüfe das Ziel.';cls+='out'}
@@ -2361,7 +2407,7 @@ function rezCat(k){
   for(const t in REZ_LISTS)if(REZ_LISTS[t].includes(k))return t;
   return'teile';
 }
-const rezRaum=()=>Object.keys(STATION.items).concat(Object.keys(ROCKETS.asteroid.cost)).filter((k,i,a)=>ITEMS[k]&&a.indexOf(k)===i);
+const rezRaum=()=>Object.keys(STATION.items).concat(Object.keys(ROCKETS.mond.cost)).filter((k,i,a)=>ITEMS[k]&&a.indexOf(k)===i);
 let rezTab='elek',rezQ='';
 const nf=x=>{const v=Math.abs(x)>=10?Math.round(x):Math.abs(x)>=1?Math.round(x*10)/10:Math.round(x*1000)/1000;return String(v).replace('.',',')};
 function itemCv(item,px){
@@ -2512,7 +2558,7 @@ function hubRkTab(b){
   b.append(el('p','d','Raketen werden im Raketenhangar aus Teilen im Stationslager zusammengebaut. Schicke die Teile über „Fracht“ hoch.'));
   const cv=document.createElement('canvas');cv.className='rkc';cv.width=192;cv.height=280;b.append(cv);
   const lab=el('p','d');b.append(lab);
-  stLive.push(()=>{const j=st.job,k=j?j.k:(st.rk.mond?'mond':st.rk.asteroid?'asteroid':null),p=j?j.prog/j.t:(k?1:0);
+  stLive.push(()=>{const j=st.job,k=j?j.k:(st.rk.mond?'mond':null),p=j?j.prog/j.t:(k?1:0);
     const c=cv.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,96,140);drawRocketBuild(c,48,128,104,p,performance.now()/1000,!!j||!k,0);
     lab.textContent=j?ROCKETS[j.k].n+': '+Math.floor(p*100)+' % gebaut':k?ROCKETS[k].n+' steht startklar.':'Noch keine Rakete im Bau.'});
   for(const k in ROCKETS){
@@ -2888,7 +2934,13 @@ function stGly(c,b,t,load){
 }
 const GLY={
   drohnendock(c,b,t){c.fillStyle='#1d2636';c.beginPath();c.arc(0,0,21,0,7);c.fill();c.strokeStyle='#ffb347';c.lineWidth=2.5;c.stroke();c.fillStyle='#ffb347';for(let k=0;k<3;k++){const a=k*2.094+.5;c.fillRect(Math.cos(a)*11-4,Math.sin(a)*11-3,8,6)}c.fillStyle=b.run?'#5be0a0':'#f4c95d';c.beginPath();c.arc(0,0,3.5,0,7);c.fill()},
-  satellit(c,b,t){c.fillStyle='#4a78d8';c.fillRect(-24,-5,14,10);c.fillRect(10,-5,14,10);c.fillStyle='#cfd8ea';c.fillRect(-8,-8,16,16);c.strokeStyle='#9cd0ff';c.lineWidth=2;c.beginPath();c.arc(0,-10,7,Math.PI,0);c.stroke();c.fillStyle='#ff5c7a';c.beginPath();c.arc(0,-1,2+Math.sin(t*5)*.8,0,7);c.fill()},
+  satellit(c,b,t){const n=b.stg===undefined||b.stg>=5?5:b.stg;
+    c.fillStyle='#1c2638';c.beginPath();c.arc(0,8,22,0,7);c.fill();
+    if(n>=1){c.fillStyle='#3a4a66';c.beginPath();c.ellipse(0,14,24,10,0,0,7);c.fill()}
+    if(n>=2){c.fillStyle='#8b93a3';c.fillRect(-3,-8,6,24)}
+    if(n>=3){c.save();c.translate(0,-8);c.rotate(-.5+(n>=5?Math.sin(t*.6)*.25:0));c.fillStyle='#cfd8ea';c.beginPath();c.ellipse(0,0,23,9.5,0,0,7);c.fill();c.fillStyle='#9cd0ff';c.beginPath();c.ellipse(0,1.5,18,6,0,0,7);c.fill();c.restore()}
+    if(n>=4){c.fillStyle='#4a78d8';c.fillRect(-27,10,12,8);c.fillRect(15,10,12,8)}
+    if(n>=5){c.fillStyle='#ff5c7a';c.beginPath();c.arc(0,-20,2.2+Math.sin(t*5)*.8,0,7);c.fill()}},
   abwehrturm(c,b,t){c.fillStyle='#2a1c26';c.beginPath();c.arc(0,0,22,0,7);c.fill();c.strokeStyle='#ff5c7a';c.lineWidth=2.4;c.stroke();c.strokeStyle='rgba(255,92,122,.35)';c.lineWidth=1;c.beginPath();c.arc(0,0,17,0,7);c.stroke();c.save();c.rotate(b.ang||0);c.fillStyle='#9aa6bd';c.fillRect(2,-6,22,4);c.fillRect(2,2,22,4);c.fillStyle='#e6edf9';c.fillRect(8,-7,10,14);c.fillStyle=b.run?'#ff5c7a':'#6b3a48';c.fillRect(22,-6.5,5,5);c.fillRect(22,1.5,5,5);c.restore();c.fillStyle='#8b93a3';c.beginPath();c.arc(0,0,7,0,7);c.fill();c.fillStyle=b.run?'#ff5c7a':'#4a5368';c.beginPath();c.arc(0,0,3+(b.run?Math.sin(t*14):0),0,7);c.fill()},
   fusionkw(c,b,t){const on=b.run;c.fillStyle='#1a2a44';c.beginPath();c.arc(0,0,22,0,7);c.fill();c.strokeStyle='#7cf0e0';c.lineWidth=3;c.beginPath();c.ellipse(0,0,16,9,0,0,7);c.stroke();c.beginPath();c.ellipse(0,0,16,9,Math.PI/2,0,7);c.stroke();c.fillStyle=on?'rgba(124,240,224,'+(.55+.3*Math.sin(t*4))+')':'rgba(124,240,224,.2)';c.beginPath();c.arc(0,0,7,0,7);c.fill()},
   puffer(c,b,t){
@@ -3407,7 +3459,7 @@ function drawDrones(c,t){
     c.strokeStyle='#fff';c.lineWidth=1.6;c.beginPath();c.moveTo(mx,my);c.lineTo(tx,ty);c.stroke();
     const g2=c.createRadialGradient(mx,my,0,mx,my,14);g2.addColorStop(0,'rgba(255,255,255,.95)');g2.addColorStop(1,'rgba(255,60,110,0)');c.fillStyle=g2;c.beginPath();c.arc(mx,my,14,0,7);c.fill()}
   const nw=Date.now();FX=FX.filter(f=>nw-f.b<f.d);
-  for(const f of FX){const u=(nw-f.b)/f.d,x=f.x*CS,y=f.y*CS;
+  for(const f of FX){const u=(nw-f.b)/f.d,x=f.x*CS,y=f.y*CS;if(u<0)continue;
     c.globalAlpha=1-u;const g3=c.createRadialGradient(x,y,0,x,y,f.r*(.4+u));g3.addColorStop(0,'#fff6c8');g3.addColorStop(.4,f.big?'#ffb347':'#ff8c5c');g3.addColorStop(1,'rgba(255,80,40,0)');c.fillStyle=g3;c.beginPath();c.arc(x,y,f.r*(.4+u),0,7);c.fill();
     c.strokeStyle=f.big?'#ffd27a':'#ff9d7a';c.lineWidth=2;c.beginPath();c.arc(x,y,f.r*(.3+u*1.4),0,7);c.stroke();
     if(f.big)for(let k=0;k<9;k++){const a=k*.7+f.s,r2=f.r*(.5+u*1.8)*(.7+(k%3)*.25);c.fillStyle=k%2?'#ffd27a':'#ff8c5c';c.fillRect(x+Math.cos(a)*r2-2,y+Math.sin(a)*r2-2,4,4)}
@@ -3783,11 +3835,14 @@ function drawMap(t){
   c.restore();
 }
 /* Reisekarte */
-const SLOTS=[{k:'sonne',n:'Sonne'},{k:'erde',n:'Erde'},{k:'station',n:'Station'},{k:'mond',n:'Mond'},{k:'guertel',n:'Gürtel'},{k:'mars',n:'Mars'}];
+const SLOTS0=[{k:'sonne',n:'Sonne'},{k:'erde',n:'Erde'},{k:'station',n:'Station'},{k:'mond',n:'Mond'},{k:'guertel',n:'Gürtel'},{k:'mars',n:'Mars'}];
+let SLOTS=SLOTS0;
+function syncSlots(){const sc=S.sc||{};SLOTS=SLOTS0.concat(sc.jupiter?[{k:'jupiter',n:'Jupiter'}]:[],sc.saturn?[{k:'saturn',n:'Saturn'}]:[])}
 const sstars=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.1+.3,p:Math.random()*6.28,s:.5+Math.random()*1.4}));
-function slotOpen(k){return k==='erde'||(k==='mond'&&moonReady())||(k==='station'&&S.station)||(k==='guertel'&&!!(S.st&&S.st.rk.asteroid))}
+function slotOpen(k){return k==='erde'||(k==='mond'&&moonReady())||(k==='station'&&S.station)||(k==='guertel'&&!!(S.sc&&S.sc.guertel))}
 function slotXY(i){return{x:(i+.5)*sw/SLOTS.length,y:sh*.44}}
 function drawSolar(t){
+  syncSlots();
   {const cw=cvS.parentElement.clientWidth;if(cw&&cw!==sw)fitSolar()}
   const c=cs;c.clearRect(0,0,sw,sh);
   const g=c.createLinearGradient(0,0,sw,0);g.addColorStop(0,'#1a0f0a');g.addColorStop(.2,'#0a1226');g.addColorStop(1,'#060912');c.fillStyle=g;c.fillRect(0,0,sw,sh);
@@ -3802,27 +3857,27 @@ function drawSolar(t){
   const fs=Math.max(10.5,Math.min(12,sw*.031));
   SLOTS.forEach((sl,i)=>{
     const p=slotXY(i),open=slotOpen(sl.k),act=sl.k===S.loc;
-    c.save();c.globalAlpha=(sl.k==='mars'&&S.sc&&S.sc.mars)||(sl.k==='guertel'&&S.sc&&S.sc.guertel)?.85:sl.k==='mars'?.3:(!open&&i>0?.4:1);
+    c.save();c.globalAlpha=(S.sc&&S.sc[sl.k]&&!open)?.85:sl.k==='mars'?.3:(!open&&i>0?.4:1);
     if(sl.k==='sonne'){c.fillStyle='#fff3d6';c.beginPath();c.arc(sx,p.y,15,0,7);c.fill()}
     else if(sl.k==='erde'){const eg=c.createRadialGradient(p.x-4,p.y-4,2,p.x,p.y,16);eg.addColorStop(0,'#7fd6ff');eg.addColorStop(1,'#14477f');c.fillStyle=eg;c.beginPath();c.arc(p.x,p.y,15,0,7);c.fill();c.fillStyle='#2f8f5a';c.beginPath();c.ellipse(p.x-3,p.y-2,6,4,.5,0,7);c.fill();c.beginPath();c.ellipse(p.x+6,p.y+5,3.5,2.5,-.4,0,7);c.fill()}
     else if(sl.k==='station'){c.save();c.translate(p.x,p.y);c.rotate(t*.3);c.strokeStyle='#c9bfff';c.lineWidth=2;c.beginPath();c.ellipse(0,0,13,6,0,0,7);c.stroke();c.fillStyle='#a99bff';c.fillRect(-3,-3,6,6);c.fillStyle='#4a78d8';c.fillRect(-19,-2.5,7,5);c.fillRect(12,-2.5,7,5);c.restore()}
     else if(sl.k==='mond'){const mg=c.createRadialGradient(p.x-3,p.y-3,1,p.x,p.y,12);mg.addColorStop(0,'#f2f4fa');mg.addColorStop(1,'#8b93a3');c.fillStyle=mg;c.beginPath();c.arc(p.x,p.y,12,0,7);c.fill();c.fillStyle='rgba(70,78,95,.45)';c.beginPath();c.arc(p.x+3,p.y+3,3.2,0,7);c.arc(p.x-4,p.y-2,2.2,0,7);c.fill()}
     else if(sl.k==='guertel'){for(let k=0;k<6;k++){const a=k*1.05+t*.2;c.fillStyle=k%2?'#b8825f':'#8f5f46';c.beginPath();c.arc(p.x+Math.cos(a)*12,p.y+Math.sin(a)*7,2.6+(k%3),0,7);c.fill()}}
+    else if(sl.k==='jupiter'){c.fillStyle='#d9a066';c.beginPath();c.arc(p.x,p.y,12,0,7);c.fill();c.fillStyle='#b4703c';c.fillRect(p.x-11,p.y-3,22,2.5);c.fillRect(p.x-9,p.y+3,18,2.5)}
+    else if(sl.k==='saturn'){c.fillStyle='#e0c88a';c.beginPath();c.arc(p.x,p.y,8,0,7);c.fill();c.strokeStyle='#c9b27a';c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y,15,4.5,-.3,0,7);c.stroke()}
     else{c.fillStyle='#d9694a';c.beginPath();c.arc(p.x,p.y,9,0,7);c.fill()}
     c.restore();
     if(act){c.strokeStyle='#4cc9f0';c.globalAlpha=.6+.3*Math.sin(t*3);c.lineWidth=1.6;c.beginPath();c.arc(p.x,p.y,22,0,7);c.stroke();c.globalAlpha=1}
     c.font='600 '+fs+'px Oxanium,system-ui,sans-serif';c.textAlign='center';c.textBaseline='alphabetic';
     c.fillStyle=act?'#fff':open||i===0?'#b9c4de':'#4b5878';c.fillText(sl.n,p.x,sh*.44+36);
-    if(!open&&i>0){c.font='500 '+(fs-1)+'px Hanken Grotesk,system-ui,sans-serif';c.fillStyle='#3f4c6a';c.fillText(sl.k==='station'?'gesperrt':(sl.k==='mars'&&S.sc&&S.sc.mars)||(sl.k==='guertel'&&S.sc&&S.sc.guertel&&!open)?'entdeckt':'bald',p.x,sh*.44+50)}
+    if(!open&&i>0){c.font='500 '+(fs-1)+'px Hanken Grotesk,system-ui,sans-serif';c.fillStyle='#3f4c6a';c.fillText(sl.k==='station'?'gesperrt':(S.sc&&S.sc[sl.k])?'entdeckt':'bald',p.x,sh*.44+50)}
   });
 }
 cvS.addEventListener('click',e=>{
-  const r=cvS.getBoundingClientRect(),x=e.clientX-r.left,sl=SLOTS[Math.floor(x/r.width*SLOTS.length)];if(!sl)return;
-  if(sl.k==='guertel'&&S.sc&&S.sc.guertel&&!slotOpen('guertel')){toast('Der Asteroidengürtel ist entdeckt. Dafür brauchst du die Asteroidenrakete aus dem Hangar der Station.');return}
-  if(false){toast('Der Asteroidengürtel ist entdeckt. Der Flug dorthin folgt in einem späteren Update.');return}
-  if(sl.k==='erde'||sl.k==='station'||sl.k==='mond'||sl.k==='guertel'){if(slotOpen(sl.k)){goLoc(sl.k);closeModal()}else toast(sl.k==='station'?'Die Raumstation musst du erst bauen (Rakete oben rechts).':sl.k==='mond'?'Die Mondbasis musst du erst bauen: Mondrakete im Hangar der Raumstation zusammenbauen und starten.':'Dafür brauchst du die Asteroidenrakete aus dem Hangar der Station.')}
+  syncSlots();const r=cvS.getBoundingClientRect(),x=e.clientX-r.left,sl=SLOTS[Math.floor(x/r.width*SLOTS.length)];if(!sl)return;
+  if(sl.k==='erde'||sl.k==='station'||sl.k==='mond'||sl.k==='guertel'){if(slotOpen(sl.k)){goLoc(sl.k);closeModal()}else toast(sl.k==='station'?'Die Raumstation musst du erst bauen (Rakete oben rechts).':sl.k==='mond'?'Die Mondbasis musst du erst bauen: Mondrakete im Hangar der Raumstation zusammenbauen und starten.':'Den Asteroidengürtel schaltest du mit der Satellitenschüssel auf dem Mond frei (Weltraum scannen).')}
   else if(sl.k==='sonne')toast('Die Sonne ist das Kraftwerk der Zukunft.');
-  else if(sl.k==='mars'&&S.sc&&S.sc.mars)toast('Der Mars ist entdeckt. Der Flug dorthin folgt in einem späteren Update.');
+  else if(S.sc&&S.sc[sl.k])toast(sl.n+' ist entdeckt. Der Flug dorthin folgt in einem späteren Update.');
   else toast('Dieser Ort ist noch nicht freigeschaltet.');
 });
 function goLoc(k){
@@ -3845,7 +3900,7 @@ function goLoc(k){
     document.documentElement.style.setProperty('--loc','#a99bff');
     p.replaceChildren();p.hidden=false;
     const b=el('button','btn','Zurück zur Erde');b.type='button';b.onclick=()=>goLoc('erde');
-    p.append(el('h2',null,'Asteroidengürtel'),el('p',null,'Die Rakete ist angekommen. Die Ortskarte für den Gürtel bauen wir im nächsten Schritt.'),b);
+    p.append(el('h2',null,'Asteroidengürtel'),el('p',null,'Du hast den Asteroidengürtel mit dem Satelliten freigeschaltet. Hier baust du später Asteroiden ab. Die Ortskarte folgt im nächsten Schritt.'),b);
   }
   if(catchSec>=30){CATCH=true;offline(catchSec,()=>{CATCH=false})}
   if(typeof renderBar==='function'){try{renderBar()}catch(e){}}
@@ -4024,7 +4079,7 @@ function codeInit(){
 
 function saveNote(ok){try{const el2=document.getElementById('saveInfo');if(!el2)return;if(ok){const d=new Date();el2.textContent='Automatisch gespeichert um '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' Uhr (in diesem Browser).'}else{el2.textContent='Achtung: Dein Browser erlaubt kein Speichern. Kopiere deinen Spielstand sonst regelmäßig mit dem Knopf oben.';if(!saveWarn){saveWarn=true;toast('Dein Browser speichert nicht automatisch. Nutze in den Einstellungen „Spielstand kopieren“.')}}}catch(e){}}
 function load(js){
-  try{const j=js||localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o&&(o.v>=13&&o.v<=14)&&Array.isArray(o.bld)){S=Object.assign(fresh(),o);if(o.v===13){S.tech=Object.assign({konstrukteur:true,verteiler:true,kohle:true},S.tech||{})}S.v=14;if(S.speed>5)S.speed=5;if(S.mn&&S.mn.mods)S.mn={landed:1};S.cf=S.cf||[];S.wk=(S.wk==='mond'&&S.off)?'mond':'erde';if(S.wk==='erde'&&!S.off&&S.mn)S.off=newMoonStash();useWorld(S.wk);migrateHubs();stEnsure();for(const k in S.belts)if(S.belts[k].br)delete S.belts[k];for(const b of S.bld)if(b.type==='mine')b.pur=1;reindex();return true}}}catch(e){}
+  try{const j=js||localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o&&(o.v>=13&&o.v<=14)&&Array.isArray(o.bld)){S=Object.assign(fresh(),o);if(o.v===13){S.tech=Object.assign({konstrukteur:true,verteiler:true,kohle:true},S.tech||{})}S.v=14;if(S.speed>5)S.speed=5;if(S.mn&&S.mn.mods)S.mn={landed:1};S.cf=S.cf||[];if(!S.imp){S.imp=[];if(S.sat)S.imp.push({sp:0,amt:3000})}S.wk=(S.wk==='mond'&&S.off)?'mond':'erde';if(S.wk==='erde'&&!S.off&&S.mn)S.off=newMoonStash();useWorld(S.wk);migrateHubs();stEnsure();if(S.st){if(S.st.rk)delete S.st.rk.asteroid;if(S.st.job&&S.st.job.k==='asteroid')S.st.job=null}for(const k in S.belts)if(S.belts[k].br)delete S.belts[k];for(const b of S.bld)if(b.type==='mine')b.pur=1;reindex();return true}}}catch(e){}
   useWorld('erde');S=fresh();reindex();return false;
 }
 let last=performance.now(),acc=0,incEma=0,rpEma=0,uiT=0,incAcc=0,rpAcc=0,incTime=0;
@@ -4154,26 +4209,57 @@ function openModal(k){
   $('#mtitle').textContent=MT[k];$('#modal').hidden=false;document.querySelector('.mcard').classList.toggle('wide',k==='rez');if(k==='rez'){rezTab=rezCat(rezItem);rezQ='';renderRez()}if(k==='travel')fitSolar();if(k==='board')boardOpen();if(k==='lager')renderCargo();
 }
 let scanTm=0;
+function focusOn(x,y){V.x=mw/2-x*CS*V.k;V.y=mh/2-y*CS*V.k;clampView()}
 function openScan(){
   scInit();const old=document.getElementById('scanOv');if(old)old.remove();
   const ov=document.createElement('div');ov.id='scanOv';
-  ov.style.cssText='position:absolute;inset:0;z-index:45;background:radial-gradient(ellipse at 50% 40%,#0d1a33,#04070e);color:#e8eefb;font:600 14px Oxanium,system-ui,sans-serif;overflow:hidden;zoom:var(--z,1)';
-  const st=document.createElement('style');st.textContent='#scanOv .cl{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border:0;border-radius:50%;cursor:pointer;color:#fff;font:700 30px Oxanium,sans-serif;background:radial-gradient(circle at 40% 35%,rgba(160,190,255,.55),rgba(90,70,180,.28) 55%,rgba(90,70,180,0) 72%);animation:scf 5s ease-in-out infinite}#scanOv .cl.d{background:radial-gradient(circle,rgba(91,224,160,.25),rgba(91,224,160,0) 70%);font-size:26px}#scanOv .cl.al{background:radial-gradient(circle,rgba(255,92,122,.35),rgba(255,92,122,0) 70%)}#scanOv .cl small{display:block;font:600 11px Hanken Grotesk,system-ui,sans-serif;width:120px;margin:2px -18px;color:#b9c4de}@keyframes scf{50%{transform:translateY(-6px)}}';ov.append(st);
-  const hd=el('div',null,'Satelliten-Scan');hd.style.cssText='position:absolute;left:16px;top:10px;font-size:16px';ov.append(hd);
-  const info=el('div',null,'');info.style.cssText='position:absolute;left:16px;right:90px;top:34px;font:500 12.5px Hanken Grotesk,system-ui,sans-serif;color:#8e9cba';ov.append(info);
+  ov.style.cssText='position:absolute;inset:0;z-index:45;background:#03050c;color:#e8eefb;font:600 14px Oxanium,system-ui,sans-serif;overflow:hidden;zoom:var(--z,1)';
+  const st=document.createElement('style');st.textContent='#scanOv .cl{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;border:0;border-radius:50%;cursor:pointer;color:#fff;font:700 28px Oxanium,sans-serif;background:radial-gradient(circle at 40% 35%,rgba(170,200,255,.6),rgba(110,80,200,.3) 55%,rgba(90,70,180,0) 72%);animation:scf 5s ease-in-out infinite;padding:0}#scanOv .cl.d{background:radial-gradient(circle,rgba(91,224,160,.28),rgba(91,224,160,0) 70%);font-size:24px}#scanOv .cl.a{background:radial-gradient(circle,rgba(255,190,90,.38),rgba(255,190,90,0) 70%)}#scanOv .cl.f{opacity:.22;cursor:default;animation:none;font-size:20px}#scanOv .cl small{display:block;font:600 10.5px Hanken Grotesk,system-ui,sans-serif;width:120px;margin:1px -22px;color:#c4cee6;line-height:1.15}@keyframes scf{50%{transform:translateY(-5px)}}#scanOv canvas{position:absolute;inset:0;width:100%;height:100%}';ov.append(st);
+  const cv=document.createElement('canvas');ov.append(cv);
+  const hd=el('div',null,'Satellitenschüssel · Weltraum-Scan');hd.style.cssText='position:absolute;left:16px;top:10px;font-size:16px;text-shadow:0 1px 4px #000';ov.append(hd);
+  const info=el('div',null,'');info.style.cssText='position:absolute;left:16px;right:110px;top:34px;font:500 12.5px Hanken Grotesk,system-ui,sans-serif;color:#9fb0d0;text-shadow:0 1px 4px #000';ov.append(info);
   const x=el('button','btn','Schließen');x.type='button';x.style.cssText='position:absolute;right:12px;top:8px;background:#0b1220';x.onclick=()=>{clearInterval(scanTm);ov.remove()};ov.append(x);
-  const bar=el('div',null,'');bar.style.cssText='position:absolute;left:16px;right:16px;bottom:12px;height:6px;border-radius:3px;background:#1d2b4a;overflow:hidden;display:none';const bf=el('div',null,'');bf.style.cssText='height:100%;width:0;background:#4cc9f0';bar.append(bf);ov.append(bar);
-  const cls=[];
-  SC_POS.forEach((q,i)=>{const b=el('button','cl','?');b.type='button';b.style.left=q[0]+'%';b.style.top=(q[1]*.8+10)+'%';
-    b.onclick=()=>{const sc=S.sc;if(sc.done[i]!==undefined){toast(SCN[sc.done[i]].m);return}if(sc.run){toast('Der Satellit scannt gerade noch.');return}const e=scStart(i);if(e)toast(e);else toast('Scan gestartet …');upd()};
-    ov.append(b);cls.push(b)});
-  const upd=()=>{const sc=S.sc;
-    info.textContent='Tippe auf ein ? : Ein Scan kostet '+SC_COST+' Computer und dauert '+SC_T+' Sekunden. Was dahinter steckt, weißt du vorher nicht.';
-    cls.forEach((b,i)=>{const o=sc.done[i];b.className='cl'+(o!==undefined?(o==='alien'?' d al':' d'):'');
-      if(o!==undefined){b.textContent=SCN[o].i;const sm=el('small',null,SCN[o].n);b.append(sm)}else if(sc.run&&sc.run.c===i){b.textContent='…'}else b.textContent='?'});
-    bar.style.display=sc.run?'block':'none';if(sc.run)bf.style.width=Math.min(100,sc.run.t/SC_T*100)+'%'};
-  upd();scanTm=setInterval(()=>{if(!document.getElementById('scanOv')){clearInterval(scanTm);return}upd()},300);
+  const up=el('button','btn','');up.type='button';up.style.cssText='position:absolute;left:12px;bottom:14px;background:#0b1220;max-width:calc(100% - 24px);height:auto;min-height:40px;padding:6px 12px;text-align:left;line-height:1.25';
+  up.onclick=()=>{const e=scUpgrade();toast(e);if(S.sc.lv>1||!e.startsWith('Dir')){openScan()}};ov.append(up);
+  const bar=el('div',null,'');bar.style.cssText='position:absolute;right:16px;bottom:20px;width:34%;height:6px;border-radius:3px;background:#1d2b4a;overflow:hidden;display:none';const bf=el('div',null,'');bf.style.cssText='height:100%;width:0;background:#4cc9f0';bar.append(bf);ov.append(bar);
   $('#game').appendChild(ov);
+  // Hintergrund: Sterne, Nebel, Reichweitenringe
+  const W=ov.clientWidth||640,H=ov.clientHeight||360,dp=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*dp);cv.height=Math.round(H*dp);
+  const g=cv.getContext('2d');g.scale(dp,dp);
+  let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+  g.fillStyle='#03050c';g.fillRect(0,0,W,H);
+  for(const [nx,ny,nr,col] of [[.2,.3,.45,'120,70,220'],[.75,.25,.4,'40,160,200'],[.6,.75,.5,'200,60,150'],[.3,.85,.35,'70,90,230'],[.9,.7,.3,'230,140,60']]){
+    const gr=g.createRadialGradient(nx*W,ny*H,0,nx*W,ny*H,nr*Math.max(W,H)*.8);gr.addColorStop(0,'rgba('+col+',.20)');gr.addColorStop(.5,'rgba('+col+',.07)');gr.addColorStop(1,'rgba('+col+',0)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
+  for(let i=0;i<260;i++){const a=.25+rnd()*.75,r=rnd()<.06?1.7:rnd()*1.1+.3;g.fillStyle='rgba('+(200+Math.floor(rnd()*55))+','+(215+Math.floor(rnd()*40))+',255,'+a.toFixed(2)+')';g.beginPath();g.arc(rnd()*W,rnd()*H,r,0,7);g.fill()}
+  const cx=W/2,cy=H/2,rx=W*.68,ry=H*.60;
+  const ringR=[.34,.50,.72];
+  g.setLineDash([4,7]);g.lineWidth=1.2;
+  ringR.forEach((rr,i)=>{const on=i<S.sc.lv;g.strokeStyle=on?'rgba(120,200,255,.5)':'rgba(120,140,180,.18)';g.beginPath();g.ellipse(cx,cy,rx*rr,ry*rr,0,0,7);g.stroke();
+    g.setLineDash([]);g.fillStyle=on?'rgba(150,210,255,.75)':'rgba(140,155,190,.3)';g.font='600 10.5px Hanken Grotesk,system-ui,sans-serif';g.textAlign='center';g.fillText('Stufe '+(i+1),cx,cy-ry*rr-4);g.setLineDash([4,7])});
+  g.setLineDash([]);
+  {const lv=S.sc.lv,rr=ringR[lv-1];g.save();g.fillStyle='rgba(3,5,12,.6)';g.beginPath();g.rect(0,0,W,H);g.ellipse(cx,cy,rx*rr,ry*rr,0,0,7);g.fill('evenodd');g.restore()}
+  // Schüssel in der Mitte
+  g.fillStyle='#8b93a3';g.fillRect(cx-2,cy-2,4,14);g.fillStyle='#cfd8ea';g.beginPath();g.ellipse(cx,cy-3,14,6,-.4,0,7);g.fill();g.fillStyle='#9cd0ff';g.beginPath();g.ellipse(cx,cy-2,10,3.6,-.4,0,7);g.fill();
+  const gl=g.createRadialGradient(cx,cy,0,cx,cy,40);gl.addColorStop(0,'rgba(120,200,255,.25)');gl.addColorStop(1,'rgba(120,200,255,0)');g.fillStyle=gl;g.beginPath();g.arc(cx,cy,40,0,7);g.fill();
+  const cls=[];
+  SCLOUDS.forEach(cl=>{const a=cl.a*Math.PI/180,b=el('button','cl','?');b.type='button';
+    b.style.left=Math.max(7,Math.min(93,50+Math.cos(a)*cl.r*68))+'%';b.style.top=Math.max(12,Math.min(88,50+Math.sin(a)*cl.r*60))+'%';
+    b.onclick=()=>{const sc=S.sc,o=sc.done[cl.id];
+      if(cl.lv>sc.lv){toast('Außerhalb der Reichweite. Verbessere die Satellitenschüssel.');return}
+      if(o===undefined){const e=scStart(cl.id);toast(e||'Scan gestartet …');upd();return}
+      if(o==='asteroid'){if(sc.thr[cl.id]){toast('Dieser Asteroid ist schon auf dem Mond eingeschlagen.');return}
+        const e=scThrow(cl.id);if(e){toast(e);return}
+        toast('Der Asteroid schlägt auf dem Mond ein! Baue ein Drohnen-Dock in der Nähe, dann holen die Drohnen das Erz.');clearInterval(scanTm);ov.remove();return}
+      toast(SCN[o].m)};
+    ov.append(b);cls.push([b,cl])});
+  const upd=()=>{const sc=S.sc;
+    info.textContent='Stufe '+sc.lv+' von 3. Tippe auf ein ? : Ein Scan kostet je nach Entfernung 4 bis 8 Computer und dauert '+SC_T+' Sekunden.';
+    cls.forEach(([b,cl])=>{const o=sc.done[cl.id],far=cl.lv>sc.lv;b.textContent='?';b.className='cl'+(far?' f':'');
+      if(!far&&o!==undefined){b.className='cl '+(o==='asteroid'&&!sc.thr[cl.id]?'a':'d');b.textContent=SCN[o].i;b.append(el('small',null,o==='asteroid'&&sc.thr[cl.id]?'Asteroid eingeschlagen':SCN[o].n))}
+      else if(!far&&sc.run&&sc.run.c===cl.id)b.textContent='…'});
+    bar.style.display=sc.run?'block':'none';if(sc.run)bf.style.width=Math.min(100,sc.run.t/SC_T*100)+'%';
+    const nx=SCL[sc.lv];up.textContent=nx?'Schüssel verbessern (Stufe '+(sc.lv+1)+': '+nx.n+')  ·  '+Object.keys(nx.cost).map(k=>nx.cost[k]+' '+ITEMS[k].n).join(', '):'Höchste Stufe erreicht';up.disabled=!nx};
+  upd();scanTm=setInterval(()=>{if(!document.getElementById('scanOv')){clearInterval(scanTm);return}upd()},300);
 }
 function closeModal(){modalK=null;$('#modal').hidden=true}
 const cvI=$('#mini'),ci2=cvI.getContext('2d');
